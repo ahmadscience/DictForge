@@ -189,8 +189,41 @@ without downloading all of it. On a small wiki this typically yields **~4× more
 unique words** than titles alone. Wikitext markup — templates, tables, refs,
 `<math>`/code blocks, links and URLs — is stripped so only real words remain.
 
-> **Tip:** large languages (e.g. English) have multi-gigabyte dumps. Keep a
-> modest `--max-articles` unless you specifically need full coverage.
+#### ⚠️ Prefer a small wiki (or a modest `--max-articles`)
+
+**The `pages-articles` dump for a big language is enormous.** With a modest
+`--max-articles` you download only as far as the cap, but `--max-articles 0`
+pulls the *entire* dump — potentially tens of gigabytes. Current compressed
+dump sizes:
+
+| Language (code)      | `pages-articles` size | Recommendation |
+|----------------------|-----------------------|----------------|
+| Corsican (`co`)      | ~7 MB                 | ✅ Fine to take whole (`--max-articles 0`) |
+| Simple English (`simple`) | ~350 MB          | ✅ Great balance of size vs. vocabulary |
+| Norwegian (`no`)     | ~800 MB               | 🟡 Use a cap unless you need full coverage |
+| Swedish (`sv`)       | ~1.5 GB               | 🟡 Keep `--max-articles` modest |
+| German (`de`)        | ~7.5 GB               | 🔴 Cap it — don't use `0` |
+| English (`en`)       | ~25 GB                | 🔴 **Always** cap it; whole dump is huge |
+
+**Recommended recipes — start small:**
+
+```sh
+# Best starting point: a small/compact wiki, taken in full
+python3 dictforge.py --language co --source pages --max-articles 0
+
+# Rich English-language vocabulary without the 25 GB download:
+# Simple English is small, and the cap keeps it quick
+python3 dictforge.py --language simple --source pages --max-articles 5000
+
+# Sampling a big language safely — the stream stops at the cap,
+# so you never pull all 25 GB of the English dump
+python3 dictforge.py --language en --source pages --max-articles 10000
+```
+
+> **Rule of thumb:** reach for the smallest wiki that still covers your target
+> language, and keep `--max-articles` in the thousands. A few thousand articles
+> already give a far richer list than titles — doubling the cap rarely doubles
+> the useful words. Save `--max-articles 0` for small wikis (≲ a few hundred MB).
 
 ---
 
