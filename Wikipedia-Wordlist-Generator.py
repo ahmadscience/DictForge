@@ -528,6 +528,83 @@ def generate_password_variants(words) -> list:
     return result
 
 
+# ── Rule generation (hashcat / John the Ripper) ─────────────────────────────────
+#
+# Pre-expanding every variant to disk is the slow, storage-heavy way to do this.
+# The professional approach is to keep a small base wordlist and let the cracker
+# apply mutations on the fly. These builders emit a rule file equivalent to (and
+# a superset of) `--password-mode`, so `base_wordlist + rules` reproduces the same
+# candidates — generated in GPU/CPU memory instead of written out.
+#
+# Rule primitives used (identical in hashcat and John):
+#   :  do nothing (keep the word as-is)
+#   l  lowercase      u  uppercase      c  capitalise (first upper, rest lower)
+#   $X append literal character X
+
+_JTR_SECTION = "Wikigen"
+
+
+def _append_ops(s: str) -> str:
+    """hashcat/JtR ops to append each character of `s` (e.g. '12' -> '$1$2')."""
+    return "".join("$" + ch for ch in s)
+
+
+def build_rules() -> list:
+    """Return the ordered, de-duplicated list of mutation rules.
+
+    Mirrors generate_password_variants: case folds (as-is / lower / cap / upper)
+    plus number, year and symbol suffixes applied to the lower and capitalised
+    forms. The result is cracker-agnostic (works with hashcat -r and, inside a
+    [List.Rules] section, with John's --rules).
+    """
+    lines: list = []
+    seen: set = set()
+
+    def add(rule: str) -> None:
+        if rule not in seen:
+            seen.add(rule)
+            lines.append(rule)
+
+    add(":")               # keep the original word
+    add("l")               # london
+    add("c")               # London
+    add("u")               # LONDON
+    for suf in _NUM_SUFFIXES:
+        add("l" + _append_ops(suf))
+        add("c" + _append_ops(suf))
+    for year in _YEARS:
+        add("c" + _append_ops(year))
+        add("l" + _append_ops(year))
+    for sym in _SYM_SUFFIXES:
+        add("c" + _append_ops(sym))
+        add("l" + _append_ops(sym))
+    return lines
+
+
+def write_rule_file(path: Path, engine: str) -> int:
+    """Write a rule file for `engine` ('hashcat' or 'jtr'). Returns rule count."""
+    rules = build_rules()
+    if engine == "jtr":
+        body = "[List.Rules:%s]\n%s\n" % (_JTR_SECTION, "\n".join(rules))
+    else:
+        body = "\n".join(rules) + "\n"
+    path.write_text(body, encoding="utf-8")
+    return len(rules)
+
+
+def rule_usage_hint(engine: str, wordlist: Path, rule_path: Path) -> str:
+    """A ready-to-run command line showing how to use the base list + rules."""
+    if engine == "jtr":
+        return (
+            f"# John the Ripper — add {rule_path.name} to john.conf (or --config), then:\n"
+            f"john --wordlist={wordlist.name} --rules={_JTR_SECTION} <hashfile>"
+        )
+    return (
+        f"# hashcat — straight dictionary + rules (set -m to your hash type):\n"
+        f"hashcat -a 0 -m 0 <hashfile> {wordlist.name} -r {rule_path.name}"
+    )
+
+
 # ── Statistics ─────────────────────────────────────────────────────────────────
 
 def print_stats(words: list, base_count: int = None, to_stderr: bool = False) -> None:
@@ -620,7 +697,34 @@ def _save_and_report(
 
     stream = getattr(args, "stdout", False)
     sort = getattr(args, "sort", "freq")
+    rules_engine = getattr(args, "rules", None)
     base_count = len(counts)
+
+    # Rule mode: emit the frequency-ranked base list plus a rule file, instead of
+    # pre-expanding. This is the preferred path — the cracker mutates on the fly.
+    if rules_engine:
+        if password_mode:
+            logging.warning(
+                "--rules overrides --password-mode (rules are applied at crack time)."
+            )
+        ordered = order_words(counts, sort)
+        wl_path = working_dir / f"{label}-wordlist.txt"
+        _emit(ordered, wl_path, stream, "wordlist")
+        rule_path = working_dir / (
+            f"{label}-{rules_engine}.conf" if rules_engine == "jtr"
+            else f"{label}-{rules_engine}.rule"
+        )
+        n_rules = write_rule_file(rule_path, rules_engine)
+        logging.info("Rule file saved: %s (%d rules)", rule_path, n_rules)
+        hint = rule_usage_hint(rules_engine, wl_path, rule_path)
+        # The hint names files; when streaming the wordlist, the base list is on
+        # stdout, so send guidance to stderr to keep the pipe clean.
+        print(("\n" + hint) if not stream else hint,
+              file=(sys.stderr if stream else sys.stdout))
+        print_stats(ordered, to_stderr=stream)
+        if not stream:
+            print("\nProcess completed successfully.")
+        return
 
     if password_mode:
         # Expand highest-frequency base words first so the stream is useful even
@@ -658,8 +762,11 @@ examples:
   # Swedish + English merged dump
   %(prog)s --language sv,en --min-length 4 --no-numbers
 
-  # human-like password candidates from English + Norwegian
+  # human-like password candidates from English + Norwegian (offline expansion)
   %(prog)s --language en,no --password-mode --min-length 5 --max-length 12
+
+  # preferred: base wordlist + hashcat rules (mutate at crack time)
+  %(prog)s --language en,no --rules hashcat --min-length 5
 
   # all 18 major language dumps at once
   %(prog)s --popular --password-mode --min-length 5
@@ -774,6 +881,14 @@ examples:
         default="freq",
         help="Output order: freq (default, most common first — best for cracking), "
              "alpha, or len",
+    )
+    shared_group.add_argument(
+        "--rules",
+        choices=["hashcat", "jtr"],
+        default=None,
+        help="Instead of pre-expanding (--password-mode), emit a base wordlist "
+             "plus a hashcat/John rule file to mutate it at crack time "
+             "(recommended). Prints the exact command to run.",
     )
     shared_group.add_argument(
         "--stdout",
