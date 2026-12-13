@@ -26,6 +26,17 @@ tool. Phase 0 fixes the foundations:
 - **Benchmark harness** in [`benchmark/`](benchmark/) — an independent,
   reproducible crack-rate gate so later changes have to *prove* they help.
 
+### What's new (Phase 2)
+
+- **Rule output (`--rules hashcat|jtr`).** Pre-expanding every `Word2024!`
+  variant to disk is the slow, storage-heavy way to do it. Instead, emit a
+  frequency-ranked **base wordlist** plus a **rule file** and let the cracker
+  apply the mutations on the fly (billions of candidates in GPU/CPU memory, not
+  on disk). The emitted rules are a superset of `--password-mode`; equivalence
+  is proven in [`tests/test_rules.py`](tests/test_rules.py).
+- `--password-mode` is kept as an **offline-expansion fallback** for when you
+  can't run a rule-capable cracker.
+
 ---
 
 ## Features
@@ -37,6 +48,9 @@ tool. Phase 0 fixes the foundations:
 - **Frequency-ranked output by default (`--sort freq`)** — words come out
   most-common-first, which is what actually drives crack rate. `alpha` and `len`
   ordering are also available.
+- **Rule output for hashcat / John (`--rules`)** — instead of pre-expanding
+  passwords to disk, emit a small base wordlist *plus* a rule file that mutates
+  it at crack time (the professional approach). Prints the exact command to run.
 - **Pipe straight into hashcat/John (`--stdout`)** — stream the final list to
   stdout; logs and stats go to stderr so the pipe stays clean.
 - **Fuzzy interactive language search** — type part of a language name to filter the list.
@@ -217,7 +231,8 @@ usage: Wikipedia-Wordlist-Generator.py [-h] [--url URL | --url-file FILE]
                                        [--output-dir DIR] [--min-length N]
                                        [--max-length N] [--no-numbers]
                                        [--password-mode]
-                                       [--sort {freq,alpha,len}] [--stdout]
+                                       [--sort {freq,alpha,len}]
+                                       [--rules {hashcat,jtr}] [--stdout]
                                        [--verbose]
 
 web crawl mode:
@@ -238,16 +253,36 @@ shared options:
   --min-length N        Minimum word length (default: 3)
   --max-length N        Maximum word length (default: no limit)
   --no-numbers          Exclude purely numeric words
-  --password-mode       Generate near-human password candidates
+  --password-mode       Generate near-human password candidates (offline fallback)
   --sort                freq (default, most common first) | alpha | len
+  --rules {hashcat,jtr} Emit base wordlist + rule file to mutate at crack time
   --stdout              Stream final list to stdout (logs/stats to stderr)
   --verbose, -v         Enable debug logging
 ```
 
+### Rule mode (recommended over `--password-mode`)
+
+Emit a base wordlist plus a rule file, then let the cracker mutate on the fly:
+
+```sh
+# hashcat rules
+python3 Wikipedia-Wordlist-Generator.py --language no --no-numbers --rules hashcat
+# -> writes NO-wordlist.txt + NO-hashcat.rule and prints:
+#    hashcat -a 0 -m 0 <hashfile> NO-wordlist.txt -r NO-hashcat.rule
+
+# John the Ripper rules
+python3 Wikipedia-Wordlist-Generator.py --language no --no-numbers --rules jtr
+# -> writes NO-wordlist.txt + NO-jtr.conf (a [List.Rules:Wikigen] section)
+#    john --wordlist=NO-wordlist.txt --rules=Wikigen <hashfile>
+```
+
+The generated rules reproduce every `--password-mode` candidate and then some,
+but the base list stays small and the expansion happens in the cracker.
+
 ### Pipe straight into a cracker
 
 ```sh
-# frequency-ranked Norwegian list, piped into hashcat with a ruleset
+# frequency-ranked Norwegian list, piped into hashcat with a community ruleset
 python3 Wikipedia-Wordlist-Generator.py --language no --no-numbers --stdout \
     | hashcat -a 0 -m 0 hashes.txt -r /usr/share/hashcat/rules/best64.rule
 ```
