@@ -15,7 +15,7 @@ Who benefits, and for what kind of task?
 e.g. a new flag, a new output format, a new source.
 
 ```sh
-python3 Wikipedia-Wordlist-Generator.py --your-idea ...
+python3 dictforge.py --your-idea ...
 ```
 
 **Keep in mind**

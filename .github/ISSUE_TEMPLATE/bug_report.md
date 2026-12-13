@@ -10,7 +10,7 @@ A clear description of the problem.
 
 **The command you ran**
 ```sh
-python3 Wikipedia-Wordlist-Generator.py ...
+python3 dictforge.py ...
 ```
 
 **What you expected instead**
