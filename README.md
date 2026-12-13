@@ -6,9 +6,39 @@ Credits to ChrisAD for the original PowerShell version: https://github.com/Chris
 
 ---
 
+## What's new (Phase 0)
+
+This is the first of a staged overhaul toward a corpus-grade, crack-benchmarked
+tool. Phase 0 fixes the foundations:
+
+- **Dead data source replaced.** The previous `other/static_html_dumps/` source
+  was frozen in **2008** and is no longer served by Wikimedia. The tool now uses
+  the per-language `{lang}wiki-latest-all-titles-in-ns0.gz` dumps, which are
+  regenerated regularly (gzip handled in-stream, still zero external deps).
+- **Full title vocabulary.** Titles are now split into their component words
+  (`Oka_Tokat` → `Oka`, `Tokat`) instead of being flattened.
+- **Frequency ranking.** Output is ordered by how often each word actually
+  occurs (`--sort freq`, default), not alphabetically — the single biggest
+  cheap win for crack rate.
+- **stdout streaming** (`--stdout`) for direct piping into hashcat/John.
+- **Correct Wikimedia User-Agent.** Requests now send a descriptive agent, as
+  Wikimedia's policy requires (the old default agent got `403 Forbidden`).
+- **Benchmark harness** in [`benchmark/`](benchmark/) — an independent,
+  reproducible crack-rate gate so later changes have to *prove* they help.
+
+---
+
 ## Features
 
-- Fetches Wikipedia static HTML dumps automatically.
+- **Live Wikipedia data source** — pulls the current, regularly-regenerated
+  `all-titles-in-ns0` dump for any language edition. (The old `static_html_dumps`
+  source this tool used was frozen in 2008 and is no longer published; see
+  *What's new* below.)
+- **Frequency-ranked output by default (`--sort freq`)** — words come out
+  most-common-first, which is what actually drives crack rate. `alpha` and `len`
+  ordering are also available.
+- **Pipe straight into hashcat/John (`--stdout`)** — stream the final list to
+  stdout; logs and stats go to stderr so the pipe stays clean.
 - **Fuzzy interactive language search** — type part of a language name to filter the list.
 - Downloads and processes article titles into cleaned wordlists.
 - **Progress bars** during download and processing (no external deps).
@@ -58,9 +88,9 @@ After the language list appears, type a search term (e.g. `norsk` or `no`) or a 
 
 ### Norwegian (Norsk) wordlist
 
-The Norwegian Wikipedia dump is stored at:
+The Norwegian Wikipedia titles dump is fetched from:
 ```
-https://dumps.wikimedia.org/other/static_html_dumps/current/no/html.lst
+https://dumps.wikimedia.org/nowiki/latest/nowiki-latest-all-titles-in-ns0.gz
 ```
 
 ```sh
@@ -83,9 +113,9 @@ Output files saved to `~/.local/share/wikipedia-dictionary-creator/`:
 
 ### Swedish (Svenska) wordlist
 
-The Swedish Wikipedia dump is stored at:
+The Swedish Wikipedia titles dump is fetched from:
 ```
-https://dumps.wikimedia.org/other/static_html_dumps/current/sv/html.lst
+https://dumps.wikimedia.org/svwiki/latest/svwiki-latest-all-titles-in-ns0.gz
 ```
 
 ```sh
@@ -186,7 +216,9 @@ usage: Wikipedia-Wordlist-Generator.py [-h] [--url URL | --url-file FILE]
                                        [--popular] [--force]
                                        [--output-dir DIR] [--min-length N]
                                        [--max-length N] [--no-numbers]
-                                       [--password-mode] [--verbose]
+                                       [--password-mode]
+                                       [--sort {freq,alpha,len}] [--stdout]
+                                       [--verbose]
 
 web crawl mode:
   --url URL             Crawl this URL and extract a wordlist
@@ -207,7 +239,17 @@ shared options:
   --max-length N        Maximum word length (default: no limit)
   --no-numbers          Exclude purely numeric words
   --password-mode       Generate near-human password candidates
+  --sort                freq (default, most common first) | alpha | len
+  --stdout              Stream final list to stdout (logs/stats to stderr)
   --verbose, -v         Enable debug logging
+```
+
+### Pipe straight into a cracker
+
+```sh
+# frequency-ranked Norwegian list, piped into hashcat with a ruleset
+python3 Wikipedia-Wordlist-Generator.py --language no --no-numbers --stdout \
+    | hashcat -a 0 -m 0 hashes.txt -r /usr/share/hashcat/rules/best64.rule
 ```
 
 ---
