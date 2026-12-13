@@ -50,6 +50,12 @@ use them. See the [changelog](CHANGELOG.md) for what's new.
 - **Live Wikipedia data source** — pulls the current, regularly-regenerated
   `all-titles-in-ns0` dump for any language edition. (The old `static_html_dumps`
   source this tool used was frozen in 2008 and is no longer published.)
+- **Two depths of source (`--source`)** — `titles` (default) uses the compact
+  titles dump; `pages` streams the full `pages-articles` dump and extracts words
+  from real article *prose*, yielding several times more vocabulary (e.g. ~4×
+  more unique words on a small wiki). The bz2 stream is decompressed on the fly
+  and stopped early at `--max-articles`, so you never download the whole 20 GB+
+  dump of a large language just to sample it.
 - **Beautiful, friendly CLI** — colored output, a clean progress bar, a guided
   interactive mode, and plain output when piped (`--no-color` / `NO_COLOR` honored).
 - **Smart output ordering (`--sort`)** — `freq` (default) puts the most common
@@ -163,6 +169,31 @@ When more than one language is specified, a `MERGED-wordlist.txt` (or `MERGED-pa
 
 ---
 
+### Richer wordlists from article text (`--source pages`)
+
+By default DictForge reads the compact *titles* dump. To mine the actual prose of
+articles — proper nouns, inflected forms, domain jargon that never appears as a
+page title — switch to `--source pages`:
+
+```sh
+# Sample the first 2,000 Corsican articles' body text
+python3 dictforge.py --language co --source pages --max-articles 2000
+
+# Take the entire dump of a small language (omit the cap)
+python3 dictforge.py --language co --source pages --max-articles 0
+```
+
+The `pages-articles` dump is streamed and decompressed on the fly and parsing
+stops as soon as `--max-articles` is reached, so you can sample a huge language
+without downloading all of it. On a small wiki this typically yields **~4× more
+unique words** than titles alone. Wikitext markup — templates, tables, refs,
+`<math>`/code blocks, links and URLs — is stripped so only real words remain.
+
+> **Tip:** large languages (e.g. English) have multi-gigabyte dumps. Keep a
+> modest `--max-articles` unless you specifically need full coverage.
+
+---
+
 ### All major languages at once (`--popular`)
 
 Downloads and merges 18 major Wikipedia languages: `en de fr es it pt nl pl ru sv no da fi ja zh ar tr ko`
@@ -235,7 +266,8 @@ usage: dictforge.py [-h] [--url URL | --url-file FILE]
                                        [--scope {exact,children,all}]
                                        [--user-agent STR]
                                        [--language CODE [CODE ...]]
-                                       [--popular] [--force]
+                                       [--popular] [--source {titles,pages}]
+                                       [--max-articles N] [--force]
                                        [--output-dir DIR] [--min-length N]
                                        [--max-length N] [--no-numbers]
                                        [--password-mode]
@@ -254,6 +286,12 @@ web crawl mode:
 wikipedia dump mode:
   --language CODE       Language code(s): 'no', 'sv', 'en,no,de', or repeated flags
   --popular             Download all 18 major language dumps
+  --source {titles,pages}
+                        titles (default): fast, article titles only.
+                        pages: full article text (far richer vocabulary;
+                        streamed from the pages-articles dump)
+  --max-articles N      With --source pages, stop after N articles so big
+                        languages stay quick (default: 25000; 0 = entire dump)
   --force, -f           Re-download even if cached file exists
 
 shared options:

@@ -1,5 +1,7 @@
 import argparse
+import bz2
 import gzip
+import html
 import logging
 import os
 import re
@@ -424,6 +426,141 @@ def clean_titles(
     bar.close()
     logging.info("Extracted %d unique words.", len(cleaned))
     return cleaned
+
+
+# ── Full-article-text mode (pages-articles dump) ────────────────────────────────
+#
+# Titles are only ~1% of the vocabulary. The `pages-articles` dump holds the full
+# article wikitext, which is a far richer source — but it is huge (English is tens
+# of GB). We therefore STREAM the bz2 and stop at an article cap, so we never
+# download more than needed. The default cap keeps even big languages quick; pass
+# --max-articles 0 for the whole dump.
+
+# Wikitext cleanup: strip the markup that isn't vocabulary. Not a full parser —
+# good enough to recover words, which is all a wordlist needs.
+_WT_COMMENT = re.compile(r"<!--.*?-->", re.S)
+_WT_REF = re.compile(r"<ref[^>]*?/?>.*?</ref>|<ref[^>]*?/>", re.S | re.I)
+# <math>, <syntaxhighlight>, <source>, <score> etc. hold notation, not prose.
+_WT_NOWORD = re.compile(
+    r"<(math|chem|score|syntaxhighlight|source|pre|code|timeline|hiero)\b[^>]*>"
+    r".*?</\1>", re.S | re.I)
+_WT_TAG = re.compile(r"<[^>]+>")
+_WT_TABLE = re.compile(r"\{\|.*?\|\}", re.S)
+_WT_TEMPLATE = re.compile(r"\{\{[^{}]*\}\}")
+_WT_MEDIA_LINK = re.compile(r"\[\[(?:File|Image|Category|Categoria|Fichier|Datei)"
+                           r":[^\[\]]*(?:\[\[[^\[\]]*\]\][^\[\]]*)*\]\]", re.I)
+_WT_LINK = re.compile(r"\[\[(?:[^\[\]|]*\|)?([^\[\]|]+)\]\]")
+_WT_EXTLINK = re.compile(r"\[(?:https?:|ftp:|//)\S+\s+([^\]]*)\]")
+_WT_URL = re.compile(r"https?://\S+|\bwww\.\S+")
+# Stray HTML/wikitable/template attributes: quoted (align="center", style="...")
+# or bare (colspan=2, align=center, insee=202251) key=value pairs that leak out of
+# unclosed or nested tables. The bare form needs "=" with no surrounding spaces so
+# a real sentence like "result = success" is never eaten.
+_WT_ATTR = re.compile(r'[\w-]+\s*=\s*"[^"]*"?|[\w-]+=[^\s|]+')
+
+
+def _wikitext_to_words(wikitext: str, counts: Counter,
+                       min_length: int, max_length, no_numbers: bool) -> None:
+    """Strip wikitext to plain words and fold them into `counts` with frequency."""
+    t = html.unescape(wikitext)
+    t = _WT_COMMENT.sub(" ", t)
+    t = _WT_REF.sub(" ", t)
+    t = _WT_NOWORD.sub(" ", t)
+    t = _WT_TABLE.sub(" ", t)
+    for _ in range(3):  # templates nest; a few passes clears most
+        t, n = _WT_TEMPLATE.subn(" ", t)
+        if not n:
+            break
+    t = _WT_MEDIA_LINK.sub(" ", t)
+    t = _WT_EXTLINK.sub(r" \1 ", t)
+    for _ in range(2):  # links can nest (piped captions)
+        t, n = _WT_LINK.subn(r" \1 ", t)
+        if not n:
+            break
+    t = _WT_URL.sub(" ", t)
+    t = _WT_TAG.sub(" ", t)
+    t = _WT_ATTR.sub(" ", t)
+    for chunk in t.split():
+        chunk = chunk.strip("'\".,!?;:-()[]{}|=*#<>/’“”")
+        for word in _SPLIT_RE.split(chunk):
+            w = _filter_word(word, min_length, max_length, no_numbers)
+            if w:
+                counts[w] += 1
+
+
+# One <text>...</text> block per article revision; wikitext is XML-escaped inside,
+# so a non-greedy match never trips over a stray "</text>".
+_TEXT_BLOCK_RE = re.compile(r"<text\b[^>]*>(.*?)</text>", re.S)
+
+
+def stream_pages_articles(
+    language: str,
+    max_articles: int,
+    min_length: int,
+    max_length,
+    no_numbers: bool,
+    retries: int = 3,
+    delay: int = 5,
+) -> Counter:
+    """Stream the pages-articles bz2 dump, extract words, stop at max_articles.
+
+    max_articles == 0 means process the entire dump (can be very large).
+    """
+    filename = f"{language}wiki-latest-pages-articles.xml.bz2"
+    url = urljoin(DUMPS_BASE, f"{language}wiki/latest/{filename}")
+    counts: Counter = Counter()
+    cap = max_articles if max_articles and max_articles > 0 else None
+
+    for attempt in range(retries):
+        pages = 0
+        counts.clear()
+        try:
+            req = urllib.request.Request(url, headers={"User-Agent": _WIKIMEDIA_UA})
+            label = f"Reading {language} articles"
+            spinner = SpinnerBar(label)
+            logging.info("Streaming %s (cap: %s articles)",
+                         url, cap if cap else "all")
+            with urllib.request.urlopen(req, timeout=60) as resp:
+                dec = bz2.BZ2Decompressor()
+                buf = ""
+                done = False
+                while not done:
+                    raw = resp.read(1 << 16)
+                    if not raw:
+                        break
+                    chunk = dec.decompress(raw)
+                    # The file may be a single bz2 stream; tolerate concatenated ones.
+                    while dec.eof and dec.unused_data:
+                        leftover = dec.unused_data
+                        dec = bz2.BZ2Decompressor()
+                        chunk += dec.decompress(leftover)
+                    if not chunk:
+                        continue
+                    buf += chunk.decode("utf-8", errors="replace")
+                    last = 0
+                    for m in _TEXT_BLOCK_RE.finditer(buf):
+                        _wikitext_to_words(m.group(1), counts,
+                                           min_length, max_length, no_numbers)
+                        pages += 1
+                        last = m.end()
+                        spinner.update()
+                        if cap and pages >= cap:
+                            done = True
+                            break
+                    buf = buf[last:] if last else buf
+                    # Guard against a pathological unterminated <text>.
+                    if len(buf) > 16_000_000:
+                        buf = buf[-4_000_000:]
+            spinner.close()
+            logging.info("Processed %d articles, %d unique words.", pages, len(counts))
+            return counts
+        except (OSError, EOFError) as e:
+            logging.warning("Attempt %d/%d failed: %s", attempt + 1, retries, e)
+            if attempt < retries - 1:
+                time.sleep(delay)
+
+    logging.error("Failed to stream %s after %d attempts.", url, retries)
+    return counts
 
 
 # ── Web-crawling mode ──────────────────────────────────────────────────────────
@@ -1013,6 +1150,21 @@ examples:
         help="Download all 18 major language dumps: " + ", ".join(POPULAR_LANGUAGES),
     )
     dump_group.add_argument(
+        "--source",
+        choices=["titles", "pages"],
+        default="titles",
+        help="titles (default): fast, article titles only. pages: full article "
+             "text (far richer vocabulary; streamed from the pages-articles dump)",
+    )
+    dump_group.add_argument(
+        "--max-articles",
+        type=int,
+        default=25000,
+        metavar="N",
+        help="With --source pages, stop after N articles so big languages stay "
+             "quick (default: 25000; use 0 for the entire dump)",
+    )
+    dump_group.add_argument(
         "--force", "-f",
         action="store_true",
         help="Re-download even if a cached unfiltered file already exists",
@@ -1192,19 +1344,27 @@ def main() -> None:
     try:
         for lang in languages:
             lang_upper = lang.upper()
-            file_path = working_dir / f"{lang_upper}-unfiltered.txt"
             dict_path = working_dir / f"{lang_upper}-wordlist.txt"
 
-            if not download_titles(lang, file_path, force=args.force):
-                logging.warning("Skipping %s due to download failure.", lang)
-                continue
-
-            words = clean_titles(
-                file_path,
-                min_length=args.min_length,
-                max_length=args.max_length,
-                no_numbers=args.no_numbers,
-            )
+            if args.source == "pages":
+                words = stream_pages_articles(
+                    lang,
+                    max_articles=args.max_articles,
+                    min_length=args.min_length,
+                    max_length=args.max_length,
+                    no_numbers=args.no_numbers,
+                )
+            else:
+                file_path = working_dir / f"{lang_upper}-unfiltered.txt"
+                if not download_titles(lang, file_path, force=args.force):
+                    logging.warning("Skipping %s due to download failure.", lang)
+                    continue
+                words = clean_titles(
+                    file_path,
+                    min_length=args.min_length,
+                    max_length=args.max_length,
+                    no_numbers=args.no_numbers,
+                )
             merged_words.update(words)
 
             # For multi-language runs, write each language's own file too (the

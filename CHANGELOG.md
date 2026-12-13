@@ -12,6 +12,15 @@ The format is loosely based on [Keep a Changelog](https://keepachangelog.com/).
   GitHub URL redirects automatically.
 
 ### Added
+- **Full article-text extraction (`--source pages`).** Streams the
+  `{lang}wiki-latest-pages-articles.xml.bz2` dump, decompresses it on the fly,
+  and extracts words from real article prose — several times more unique
+  vocabulary than titles alone (~4× on a small wiki). `--max-articles N`
+  (default 25000; `0` = entire dump) stops parsing early so large languages
+  stay quick and you never download the whole multi-gigabyte dump to sample it.
+  Wikitext (templates, tables, refs, `<math>`/code blocks, links, URLs and
+  stray `key=value` attributes) is stripped; covered by `tests/test_wikitext.py`.
+  `--source titles` (the compact titles dump) remains the default.
 - **Statistical ordering (`--sort markov` / `--sort hybrid`).** A frequency-
   weighted character n-gram model orders candidates by how typical their letter
   sequences are (OMEN-style); `hybrid` blends that with raw frequency. `freq`
