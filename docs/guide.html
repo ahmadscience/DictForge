@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How to Create a Custom Wordlist for hashcat &amp; John — DictForge Guide</title>
+<meta name="description" content="A step-by-step guide to creating a custom password wordlist for hashcat or John the Ripper with DictForge: install, choose a language, mine article text, order by frequency, and emit crack-time rules.">
+<link rel="canonical" href="https://ahmadscience.github.io/DictForge/guide.html">
+<meta name="robots" content="index, follow">
+
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="DictForge">
+<meta property="og:title" content="How to Create a Custom Wordlist for hashcat &amp; John">
+<meta property="og:description" content="Step-by-step: build a custom password wordlist with DictForge and feed it to hashcat or John the Ripper.">
+<meta property="og:url" content="https://ahmadscience.github.io/DictForge/guide.html">
+<meta property="og:image" content="https://ahmadscience.github.io/DictForge/og-image.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://ahmadscience.github.io/DictForge/og-image.png">
+
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "HowTo",
+  "name": "How to create a custom wordlist for hashcat or John the Ripper",
+  "description": "Build a targeted password wordlist with DictForge and use it with hashcat or John the Ripper for authorized password-strength testing.",
+  "totalTime": "PT5M",
+  "tool": [{ "@type": "HowToTool", "name": "DictForge" }, { "@type": "HowToTool", "name": "Python 3.6+" }],
+  "step": [
+    { "@type": "HowToStep", "position": 1, "name": "Install", "text": "Clone the DictForge repository. It uses only the Python 3.6+ standard library, so there is nothing to pip install.", "url": "https://ahmadscience.github.io/DictForge/guide.html#install" },
+    { "@type": "HowToStep", "position": 2, "name": "Choose a source", "text": "Pick a Wikipedia language with --language, or crawl a target website with --url. Use --source pages to mine full article text for a richer list.", "url": "https://ahmadscience.github.io/DictForge/guide.html#source" },
+    { "@type": "HowToStep", "position": 3, "name": "Order the list", "text": "Keep the default frequency ordering, or use --sort markov, so the most likely guesses come first.", "url": "https://ahmadscience.github.io/DictForge/guide.html#order" },
+    { "@type": "HowToStep", "position": 4, "name": "Emit rules", "text": "Use --rules hashcat or --rules jtr to produce a compact base list plus a rule file that mutates words at crack time.", "url": "https://ahmadscience.github.io/DictForge/guide.html#rules" },
+    { "@type": "HowToStep", "position": 5, "name": "Crack", "text": "Run hashcat or John the Ripper with the generated wordlist and rule file against hashes you are authorized to test.", "url": "https://ahmadscience.github.io/DictForge/guide.html#crack" }
+  ]
+}
+</script>
+</head>
+<body>
+
+<header class="site">
+  <div class="wrap">
+    <a class="brand" href="./"><span class="mark">⚒</span> DictForge</a>
+    <nav class="site">
+      <a href="guide.html">Guide</a>
+      <a href="comparison.html">Comparison</a>
+      <a href="faq.html">FAQ</a>
+      <a href="https://github.com/ahmadscience/DictForge">GitHub</a>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <section style="border:none;padding-top:48px">
+    <h1>How to create a custom wordlist for hashcat &amp; John the Ripper</h1>
+    <p class="muted">
+      A custom wordlist built from material your target actually uses cracks far more
+      passwords, far faster, than a generic leaked-password dump. This guide walks
+      through building one with DictForge in about five minutes — for systems you are
+      <strong>authorized to test</strong>.
+    </p>
+  </section>
+
+  <section id="install">
+    <h2>1. Install</h2>
+    <p>DictForge is a single Python file with zero external dependencies.</p>
+    <pre><code>git clone https://github.com/ahmadscience/DictForge.git
+cd DictForge
+python3 dictforge.py --help</code></pre>
+  </section>
+
+  <section id="source">
+    <h2>2. Choose your source</h2>
+    <p>DictForge can draw words from three places:</p>
+    <h3>Wikipedia titles (fast, default)</h3>
+    <pre><code>python3 dictforge.py --language no</code></pre>
+    <h3>Full Wikipedia article text (richer vocabulary)</h3>
+    <p>Mines real prose — proper nouns, inflected forms and jargon that never appear as
+       page titles. Stream a sample with a cap so you never download a huge dump:</p>
+    <pre><code>python3 dictforge.py --language simple --source pages --max-articles 5000</code></pre>
+    <h3>A target's own website (like CeWL)</h3>
+    <pre><code>python3 dictforge.py --url https://example.com --depth 2 --scope exact</code></pre>
+  </section>
+
+  <section id="order">
+    <h2>3. Order for crack rate</h2>
+    <p>
+      The single biggest lever on how fast you crack is <em>guess order</em>. DictForge
+      ranks by word frequency by default — the most common words first. For a model that
+      favours typical letter sequences, add a Markov ordering:
+    </p>
+    <pre><code>python3 dictforge.py --language no --sort markov</code></pre>
+    <p class="muted">Other orderings: <code>--sort freq</code> (default), <code>hybrid</code>, <code>alpha</code>, <code>len</code>.</p>
+  </section>
+
+  <section id="rules">
+    <h2>4. Emit crack-time rules</h2>
+    <p>
+      Instead of pre-expanding every <code>Word → Word123!</code> variant to disk,
+      emit a compact base list plus a rule file. The cracker applies the mutations on
+      the fly — the professional approach, and far smaller on disk.
+    </p>
+    <pre><code># hashcat
+python3 dictforge.py --language no --no-numbers --rules hashcat
+#   -> NO-wordlist.txt + NO-hashcat.rule
+
+# John the Ripper
+python3 dictforge.py --language no --no-numbers --rules jtr</code></pre>
+  </section>
+
+  <section id="crack">
+    <h2>5. Crack (authorized targets only)</h2>
+    <pre><code># hashcat, mode 0 = MD5; pick the -m for your hash type
+hashcat -a 0 -m 0 hashes.txt NO-wordlist.txt -r NO-hashcat.rule
+
+# John the Ripper
+john --wordlist=NO-wordlist.txt --rules=DictForge hashes.txt</code></pre>
+    <div class="callout">
+      <strong>Reminder:</strong> only run this against credentials you own or have
+      written permission to test. See the
+      <a href="https://github.com/ahmadscience/DictForge#responsible-use">responsible-use policy</a>.
+    </div>
+  </section>
+
+  <section>
+    <h2>Next steps</h2>
+    <ul class="clean">
+      <li>See how DictForge compares to <a href="comparison.html">CeWL, CUPP and Crunch</a>.</li>
+      <li>Browse the <a href="faq.html">FAQ</a> for common questions.</li>
+      <li>Read the full options in the <a href="https://github.com/ahmadscience/DictForge#readme">README</a>.</li>
+    </ul>
+  </section>
+
+</main>
+
+<footer class="site">
+  <div class="wrap">
+    <span>DictForge — MIT licensed, free and open source.</span>
+    <span><a href="https://github.com/ahmadscience/DictForge">github.com/ahmadscience/DictForge</a></span>
+  </div>
+</footer>
+
+</body>
+</html>

@@ -8,11 +8,18 @@
 [![Python 3.6+](https://img.shields.io/badge/python-3.6%2B-blue.svg)](https://www.python.org/)
 [![Dependencies: none](https://img.shields.io/badge/dependencies-none-brightgreen.svg)](#installation)
 [![PRs welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg)](CONTRIBUTING.md)
+[![Docs & guide](https://img.shields.io/badge/docs-dictforge.site-f0883e.svg)](https://ahmadscience.github.io/DictForge/)
 
-Build high-quality, **frequency-ranked wordlists** — and ready-to-use
-**hashcat / John rules** — from live Wikipedia in any language, or by crawling a
-website. One file, **zero dependencies**, friendly enough for your first day and
-sharp enough for a real engagement.
+**DictForge is a free, open-source wordlist generator for hashcat and John the
+Ripper.** Build high-quality, **frequency-ranked password wordlists** — and
+ready-to-use **cracker rules** — from live Wikipedia in any language, or by
+crawling a website. One file, **zero dependencies**, friendly enough for your
+first day and sharp enough for a real engagement.
+
+📖 **[Website & guide](https://ahmadscience.github.io/DictForge/)** ·
+[How-to](https://ahmadscience.github.io/DictForge/guide.html) ·
+[vs CeWL / CUPP / Crunch](https://ahmadscience.github.io/DictForge/comparison.html) ·
+[FAQ](https://ahmadscience.github.io/DictForge/faq.html)
 
 > For **authorised** security testing, password auditing, research and
 > education only — see [Responsible use](#responsible-use).
@@ -414,6 +421,60 @@ london123!
 
 > **Prefer `--rules`** — it reproduces all of the above at crack time without
 > writing a giant file to disk. `--password-mode` stays as an offline fallback.
+
+---
+
+## How does DictForge compare to CeWL, CUPP and Crunch?
+
+These tools solve different parts of the same job and are complementary more than
+competing. A fuller write-up is on the
+[comparison page](https://ahmadscience.github.io/DictForge/comparison.html).
+
+| Capability | DictForge | CeWL | CUPP | Crunch |
+|---|---|---|---|---|
+| Primary approach | Wikipedia + web corpora | Crawls a website | OSINT personal profile | Brute-force charset patterns |
+| Multilingual source (300+ languages) | ✅ | — | — | n/a |
+| Website crawling | ✅ (`--url`) | ✅ | — | — |
+| Frequency / Markov ordering | ✅ | — | — | — |
+| hashcat / John rule output | ✅ | — | — | — |
+| Password mutations | ✅ | — | ✅ | — |
+| Dependencies | **None (stdlib)** | Ruby | Python | C |
+| License | MIT | GPL | GPL | GPL |
+
+- **CeWL** is the specialist for scraping a target's own website.
+- **CUPP** profiles a specific person from personal details (OSINT).
+- **Crunch** generates every combination of a character set (exhaustive brute force).
+- **DictForge** is the language-aware, corpus-driven option that comes
+  pre-ordered for crack rate and ready for hashcat/John — a strong fit for
+  non-English targets.
+
+---
+
+## FAQ
+
+**What is DictForge?**
+A free, open-source, zero-dependency wordlist generator for authorized
+password-strength testing. It builds wordlists from live Wikipedia data in any
+language (or a crawled website), orders them by frequency or a Markov model, and
+emits hashcat / John the Ripper rules. Formerly *Wikipedia Wordlist Generator*.
+
+**Does it need any dependencies?**
+No — Python 3.6+ standard library only. Nothing to `pip install`.
+
+**Which languages are supported?**
+Any Wikipedia language edition (300+) via its code, e.g. `--language ja`. The
+`--popular` flag grabs 18 major languages at once.
+
+**Why does word ordering matter?**
+Crackers try candidates in order, so the sooner a likely password appears, the
+faster it falls. DictForge ranks by frequency by default, which cracks real
+passwords far earlier than an alphabetical list.
+
+**Is it legal to use?**
+Only against systems and accounts you own or are **authorized in writing** to
+test (your own machines, CTFs, sanctioned engagements). See
+[Responsible use](#responsible-use). More answers on the
+[FAQ page](https://ahmadscience.github.io/DictForge/faq.html).
 
 ---
 

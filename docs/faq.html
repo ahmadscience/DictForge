@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DictForge FAQ — Wordlist Generator Questions Answered</title>
+<meta name="description" content="Frequently asked questions about DictForge: what it is, how it differs from CeWL and CUPP, which languages it supports, whether it needs dependencies, and how to use its output with hashcat and John the Ripper.">
+<link rel="canonical" href="https://ahmadscience.github.io/DictForge/faq.html">
+<meta name="robots" content="index, follow">
+
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="DictForge">
+<meta property="og:title" content="DictForge FAQ — Wordlist Generator Questions Answered">
+<meta property="og:description" content="Common questions about DictForge, the free multilingual wordlist generator for hashcat and John the Ripper.">
+<meta property="og:url" content="https://ahmadscience.github.io/DictForge/faq.html">
+<meta property="og:image" content="https://ahmadscience.github.io/DictForge/og-image.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://ahmadscience.github.io/DictForge/og-image.png">
+
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "mainEntity": [
+    {
+      "@type": "Question",
+      "name": "What is DictForge?",
+      "acceptedAnswer": { "@type": "Answer", "text": "DictForge is a free, open-source, zero-dependency wordlist generator for authorized password-strength testing. It builds custom password wordlists from live Wikipedia data in any language, orders them by frequency or a Markov character model, and emits hashcat and John the Ripper rule files. It was formerly named Wikipedia Wordlist Generator." }
+    },
+    {
+      "@type": "Question",
+      "name": "Is DictForge free and open source?",
+      "acceptedAnswer": { "@type": "Answer", "text": "Yes. DictForge is released under the MIT license and is free to use, modify and distribute. The full source is a single Python file on GitHub." }
+    },
+    {
+      "@type": "Question",
+      "name": "Does DictForge require any dependencies?",
+      "acceptedAnswer": { "@type": "Answer", "text": "No. DictForge runs on the Python 3.6+ standard library alone. There is nothing to pip install and no third-party code to audit." }
+    },
+    {
+      "@type": "Question",
+      "name": "How is DictForge different from CeWL?",
+      "acceptedAnswer": { "@type": "Answer", "text": "CeWL builds a wordlist by crawling a single target website. DictForge can also crawl a website, but its main source is Wikipedia in any of hundreds of languages, and it adds frequency/Markov ordering and native hashcat/John rule output, which CeWL does not provide." }
+    },
+    {
+      "@type": "Question",
+      "name": "How is DictForge different from CUPP?",
+      "acceptedAnswer": { "@type": "Answer", "text": "CUPP profiles a specific person from personal details gathered via OSINT. DictForge instead builds a language corpus from Wikipedia or a website and ranks it for crack rate. They address different stages: CUPP for personal profiling, DictForge for corpus-based wordlists." }
+    },
+    {
+      "@type": "Question",
+      "name": "Which languages does DictForge support?",
+      "acceptedAnswer": { "@type": "Answer", "text": "Any Wikipedia language edition — over 300 of them — by passing its language code, for example --language no for Norwegian or --language ja for Japanese. A --popular flag fetches 18 major languages at once." }
+    },
+    {
+      "@type": "Question",
+      "name": "Can DictForge output hashcat and John the Ripper rules?",
+      "acceptedAnswer": { "@type": "Answer", "text": "Yes. With --rules hashcat or --rules jtr it writes a compact base wordlist plus a rule file, so the cracker mutates words at crack time instead of you pre-expanding every variant to disk." }
+    },
+    {
+      "@type": "Question",
+      "name": "Why does word ordering matter in a wordlist?",
+      "acceptedAnswer": { "@type": "Answer", "text": "Password crackers try candidates in order, so the sooner a likely password appears, the faster it is cracked. DictForge ranks by frequency by default — the most common words first — which cracks real passwords far earlier than an alphabetical list." }
+    },
+    {
+      "@type": "Question",
+      "name": "Is it legal to use DictForge?",
+      "acceptedAnswer": { "@type": "Answer", "text": "DictForge is a legitimate security tool for authorized testing: your own systems, Capture The Flag events, or engagements with written permission. Using it against systems or accounts you do not own or lack permission to test is illegal in most jurisdictions." }
+    },
+    {
+      "@type": "Question",
+      "name": "What operating systems does DictForge run on?",
+      "acceptedAnswer": { "@type": "Answer", "text": "Linux, macOS and Windows — anywhere Python 3.6 or newer runs." }
+    }
+  ]
+}
+</script>
+</head>
+<body>
+
+<header class="site">
+  <div class="wrap">
+    <a class="brand" href="./"><span class="mark">⚒</span> DictForge</a>
+    <nav class="site">
+      <a href="guide.html">Guide</a>
+      <a href="comparison.html">Comparison</a>
+      <a href="faq.html">FAQ</a>
+      <a href="https://github.com/ahmadscience/DictForge">GitHub</a>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <section style="border:none;padding-top:48px">
+    <h1>Frequently asked questions</h1>
+    <p class="muted">Everything people commonly ask about DictForge, the free multilingual wordlist generator.</p>
+  </section>
+
+  <section>
+    <details open>
+      <summary>What is DictForge?</summary>
+      <div class="body">DictForge is a free, open-source, zero-dependency wordlist generator for authorized password-strength testing. It builds custom wordlists from live Wikipedia data in any language, orders them by frequency or a Markov character model, and emits hashcat and John the Ripper rule files. It was formerly named <em>Wikipedia Wordlist Generator</em>.</div>
+    </details>
+    <details>
+      <summary>Is DictForge free and open source?</summary>
+      <div class="body">Yes — MIT licensed, free to use, modify and distribute. The entire source is a single Python file on <a href="https://github.com/ahmadscience/DictForge">GitHub</a>.</div>
+    </details>
+    <details>
+      <summary>Does DictForge require any dependencies?</summary>
+      <div class="body">No. It runs on the Python 3.6+ standard library alone — nothing to <code>pip install</code>, no third-party code to audit.</div>
+    </details>
+    <details>
+      <summary>How is DictForge different from CeWL?</summary>
+      <div class="body">CeWL builds a wordlist by crawling a single target website. DictForge can crawl a website too, but its main source is Wikipedia in hundreds of languages, and it adds frequency/Markov ordering and native hashcat/John rule output. See the full <a href="comparison.html">comparison</a>.</div>
+    </details>
+    <details>
+      <summary>How is DictForge different from CUPP?</summary>
+      <div class="body">CUPP profiles a specific person from personal details gathered via OSINT. DictForge instead builds a language corpus from Wikipedia or a website and ranks it for crack rate — a different stage of the same workflow.</div>
+    </details>
+    <details>
+      <summary>Which languages does DictForge support?</summary>
+      <div class="body">Any Wikipedia language edition — over 300 — via its language code, e.g. <code>--language no</code> (Norwegian) or <code>--language ja</code> (Japanese). The <code>--popular</code> flag fetches 18 major languages at once.</div>
+    </details>
+    <details>
+      <summary>Can DictForge output hashcat and John the Ripper rules?</summary>
+      <div class="body">Yes. <code>--rules hashcat</code> or <code>--rules jtr</code> writes a compact base wordlist plus a rule file, so the cracker mutates words at crack time instead of pre-expanding to disk.</div>
+    </details>
+    <details>
+      <summary>Why does word ordering matter in a wordlist?</summary>
+      <div class="body">Crackers try candidates in order, so the sooner a likely password appears, the faster it falls. DictForge ranks by frequency by default — most common words first — cracking real passwords far earlier than an alphabetical list.</div>
+    </details>
+    <details>
+      <summary>Is it legal to use DictForge?</summary>
+      <div class="body">DictForge is for <strong>authorized</strong> testing: your own systems, CTF events, or engagements with written permission. Using it against systems or accounts you do not own or lack permission to test is illegal in most jurisdictions. See the <a href="https://github.com/ahmadscience/DictForge#responsible-use">responsible-use policy</a>.</div>
+    </details>
+    <details>
+      <summary>What operating systems does DictForge run on?</summary>
+      <div class="body">Linux, macOS and Windows — anywhere Python 3.6 or newer runs.</div>
+    </details>
+  </section>
+
+  <section>
+    <h2>Still curious?</h2>
+    <p>Read the <a href="guide.html">step-by-step guide</a> or open an issue on <a href="https://github.com/ahmadscience/DictForge">GitHub</a>.</p>
+  </section>
+
+</main>
+
+<footer class="site">
+  <div class="wrap">
+    <span>DictForge — MIT licensed, free and open source.</span>
+    <span><a href="https://github.com/ahmadscience/DictForge">github.com/ahmadscience/DictForge</a></span>
+  </div>
+</footer>
+
+</body>
+</html>

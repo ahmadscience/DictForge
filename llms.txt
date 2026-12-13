@@ -1,0 +1,35 @@
+# DictForge
+
+> DictForge (formerly Wikipedia Wordlist Generator) is a free, open-source,
+> zero-dependency command-line tool for generating custom password wordlists for
+> authorized password-strength testing. It builds wordlists from live Wikipedia
+> data in any language (300+ editions) or by crawling a website, orders them by
+> word frequency or a Markov character model, and emits hashcat and John the
+> Ripper rule files. It is written in a single Python file using only the
+> standard library (Python 3.6+) and is released under the MIT license.
+
+Key facts:
+
+- Purpose: build targeted wordlists for authorized password auditing (your own
+  systems, CTFs, or engagements with written permission).
+- Sources: Wikipedia titles, full Wikipedia article text (`--source pages`), or a
+  crawled website (`--url`).
+- Ordering: frequency (default), Markov, hybrid, alphabetical, or by length — guess
+  order is what drives crack rate.
+- Output: plain wordlists, or a base list plus hashcat/John rules for crack-time
+  mutation (`--rules hashcat|jtr`).
+- Dependencies: none — Python 3.6+ standard library only.
+- License: MIT.
+
+## Documentation
+
+- [README](https://github.com/ahmadscience/DictForge/blob/main/README.md): full usage, options and examples.
+- [Guide: how to create a wordlist](https://ahmadscience.github.io/DictForge/guide.html): step-by-step tutorial.
+- [Comparison](https://ahmadscience.github.io/DictForge/comparison.html): DictForge vs CeWL, CUPP and Crunch.
+- [FAQ](https://ahmadscience.github.io/DictForge/faq.html): common questions answered.
+- [CHANGELOG](https://github.com/ahmadscience/DictForge/blob/main/CHANGELOG.md): release history.
+
+## Optional
+
+- [Contributing guide](https://github.com/ahmadscience/DictForge/blob/main/CONTRIBUTING.md)
+- [Responsible-use & security policy](https://github.com/ahmadscience/DictForge/blob/main/SECURITY.md)
