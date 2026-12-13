@@ -12,6 +12,12 @@ The format is loosely based on [Keep a Changelog](https://keepachangelog.com/).
   GitHub URL redirects automatically.
 
 ### Added
+- **Statistical ordering (`--sort markov` / `--sort hybrid`).** A frequency-
+  weighted character n-gram model orders candidates by how typical their letter
+  sequences are (OMEN-style); `hybrid` blends that with raw frequency. `freq`
+  remains the default. `benchmark/crack_eval.py` now accepts multiple candidate
+  lists and prints a ranking, so you can prove which order wins on your target.
+  Correctness covered by `tests/test_order.py`.
 - **Beautiful, TTY-aware CLI.** Colored output, a small banner, a smooth
   progress bar and spinner, and a friendly success summary with next-step
   hints. Colors auto-disable when output is piped, when `NO_COLOR` is set, or

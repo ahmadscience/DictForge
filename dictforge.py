@@ -763,20 +763,76 @@ def get_working_dir() -> Path:
     return base / "dictforge"
 
 
+# ── Statistical (Markov) ordering ───────────────────────────────────────────────
+#
+# A character-level Markov model learns which letter sequences are typical of the
+# corpus (frequency-weighted). Scoring candidates by that model and guessing the
+# most-typical first is the ordering strategy behind tools like OMEN. Here it is
+# offered as an opt-in ordering (and blended with raw frequency as "hybrid").
+# Frequency stays the default; benchmark on your own target data before switching.
+
+_MARKOV_ORDER = 3           # character n-gram order (context = order - 1 chars)
+_MARKOV_START = "\x02"
+_MARKOV_END = "\x03"
+
+
+def build_markov_model(counts, order: int = _MARKOV_ORDER):
+    """Frequency-weighted char n-gram counts: context -> {next_char: count}."""
+    import collections
+    k = order - 1
+    model = collections.defaultdict(lambda: collections.defaultdict(int))
+    for word, freq in counts.items():
+        s = _MARKOV_START * k + word + _MARKOV_END
+        for i in range(k, len(s)):
+            model[s[i - k:i]][s[i]] += freq
+    vocab = {ch for nexts in model.values() for ch in nexts} | {_MARKOV_END}
+    return model, k, max(1, len(vocab))
+
+
+def markov_score(word: str, model, k: int, vocab_size: int) -> float:
+    """Mean log-probability per character (higher = more typical). Add-1 smoothed."""
+    import math
+    s = _MARKOV_START * k + word + _MARKOV_END
+    total, n = 0.0, 0
+    for i in range(k, len(s)):
+        nexts = model.get(s[i - k:i])
+        if nexts:
+            c = nexts.get(s[i], 0)
+            denom = sum(nexts.values()) + vocab_size
+        else:
+            c, denom = 0, vocab_size
+        total += math.log((c + 1) / denom)
+        n += 1
+    return total / n if n else -math.inf
+
+
 # ── Output helpers ─────────────────────────────────────────────────────────────
 
 def order_words(counts, sort: str) -> list:
     """Order words for output.
 
-    freq  -> most frequent first (ties broken alphabetically); best for cracking,
-             since crack rate is dominated by the order candidates are tried in.
-    alpha -> alphabetical (legacy behaviour).
-    len   -> shortest first, then alphabetical.
+    freq   -> most frequent first (ties broken alphabetically); the default, and
+              a strong baseline since crack rate is dominated by guess order.
+    markov -> most statistically typical letter sequences first (learned model).
+    hybrid -> blend of frequency rank and Markov rank.
+    alpha  -> alphabetical (legacy behaviour).
+    len    -> shortest first, then alphabetical.
     """
     if sort == "alpha":
         return sorted(counts)
     if sort == "len":
         return sorted(counts, key=lambda w: (len(w), w))
+    if sort in ("markov", "hybrid"):
+        model, k, vocab_size = build_markov_model(counts)
+        score = {w: markov_score(w, model, k, vocab_size) for w in counts}
+        if sort == "markov":
+            return sorted(counts, key=lambda w: (-score[w], w))
+        # hybrid: average the two rank positions (lower = better on both)
+        by_freq = sorted(counts, key=lambda w: (-counts[w], w))
+        by_mk = sorted(counts, key=lambda w: (-score[w], w))
+        fr = {w: i for i, w in enumerate(by_freq)}
+        mr = {w: i for i, w in enumerate(by_mk)}
+        return sorted(counts, key=lambda w: (fr[w] + mr[w], w))
     # default: frequency
     return sorted(counts, key=lambda w: (-counts[w], w))
 
@@ -995,9 +1051,10 @@ examples:
     )
     shared_group.add_argument(
         "--sort",
-        choices=["freq", "alpha", "len"],
+        choices=["freq", "markov", "hybrid", "alpha", "len"],
         default="freq",
-        help="Output order: freq (default, most common first — best for cracking), "
+        help="Output order: freq (default, most common first), markov "
+             "(most typical letter sequences, learned), hybrid (freq+markov), "
              "alpha, or len",
     )
     shared_group.add_argument(

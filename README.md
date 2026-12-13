@@ -52,9 +52,10 @@ use them. See the [changelog](CHANGELOG.md) for what's new.
   source this tool used was frozen in 2008 and is no longer published.)
 - **Beautiful, friendly CLI** — colored output, a clean progress bar, a guided
   interactive mode, and plain output when piped (`--no-color` / `NO_COLOR` honored).
-- **Frequency-ranked output by default (`--sort freq`)** — words come out
-  most-common-first, which is what actually drives crack rate. `alpha` and `len`
-  ordering are also available.
+- **Smart output ordering (`--sort`)** — `freq` (default) puts the most common
+  words first, which is what actually drives crack rate. `markov` orders by a
+  learned character model (most typical letter sequences first, OMEN-style),
+  `hybrid` blends the two, and `alpha` / `len` are also available.
 - **Rule output for hashcat / John (`--rules`)** — instead of pre-expanding
   passwords to disk, emit a small base wordlist *plus* a rule file that mutates
   it at crack time (the professional approach). Prints the exact command to run.
@@ -238,7 +239,7 @@ usage: dictforge.py [-h] [--url URL | --url-file FILE]
                                        [--output-dir DIR] [--min-length N]
                                        [--max-length N] [--no-numbers]
                                        [--password-mode]
-                                       [--sort {freq,alpha,len}]
+                                       [--sort {freq,markov,hybrid,alpha,len}]
                                        [--rules {hashcat,jtr}] [--stdout]
                                        [--verbose]
 
@@ -261,7 +262,7 @@ shared options:
   --max-length N        Maximum word length (default: no limit)
   --no-numbers          Exclude purely numeric words
   --password-mode       Generate near-human password candidates (offline fallback)
-  --sort                freq (default, most common first) | alpha | len
+  --sort                freq (default) | markov | hybrid | alpha | len
   --rules {hashcat,jtr} Emit base wordlist + rule file to mutate at crack time
   --stdout              Stream final list to stdout (logs/stats to stderr)
   --verbose, -v         Enable debug logging

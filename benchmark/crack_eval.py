@@ -106,8 +106,9 @@ def main() -> None:
         description="Measure crack rate of an ordered candidate wordlist against "
                     "a held-out target list (plaintext proxy for a real run).",
     )
-    ap.add_argument("--candidates", required=True, type=Path,
-                    help="Ordered candidate wordlist to score (e.g. our output)")
+    ap.add_argument("--candidates", required=True, type=Path, nargs="+",
+                    help="One or more ordered candidate wordlists to score and "
+                         "compare (e.g. freq vs markov vs hybrid outputs)")
     ap.add_argument("--target", required=True, type=Path,
                     help="Held-out list of real passwords you are AUTHORISED to use")
     ap.add_argument("--baseline", type=Path, default=None,
@@ -119,35 +120,51 @@ def main() -> None:
     args = ap.parse_args()
 
     if args.hashcat_cmd:
+        first = args.candidates[0]
         print("# For HASHED targets, run a straight dictionary attack and read the\n"
               "# recovered count / potfile. Example (mode 0 = MD5; set -m for yours):\n"
-              f"hashcat -a 0 -m 0 TARGET_HASHES {args.candidates} --potfile-path run.pot\n"
+              f"hashcat -a 0 -m 0 TARGET_HASHES {first} --potfile-path run.pot\n"
               "hashcat -a 0 -m 0 TARGET_HASHES --show --potfile-path run.pot | wc -l\n"
               "# Add a ruleset to mutate on the fly, e.g.:  -r rules/best64.rule")
         return
 
-    for p in (args.candidates, args.target):
+    paths = list(args.candidates)
+    if args.baseline:
+        paths.append(args.baseline)
+    for p in paths + [args.target]:
         if not p.is_file():
             print(f"error: file not found: {p}", file=sys.stderr)
             sys.exit(2)
 
     targets = load_lines(args.target)
-    candidates = load_lines(args.candidates)
-    stats = evaluate(candidates, targets, args.budgets)
-    print_report(f"CANDIDATES: {args.candidates.name}", stats, len(targets))
 
+    # Evaluate every candidate list (and the baseline, if given) on the same target.
+    results = []  # (label, stats)
+    for p in args.candidates:
+        results.append((p.name, evaluate(load_lines(p), targets, args.budgets)))
     if args.baseline:
-        if not args.baseline.is_file():
-            print(f"error: baseline not found: {args.baseline}", file=sys.stderr)
-            sys.exit(2)
-        base = load_lines(args.baseline)
-        base_stats = evaluate(base, targets, args.budgets)
-        print_report(f"BASELINE: {args.baseline.name}", base_stats, len(targets))
+        results.append((f"{args.baseline.name} (baseline)",
+                        evaluate(load_lines(args.baseline), targets, args.budgets)))
 
-        print("\n=== VERDICT ===")
-        d = stats["coverage_pct"] - base_stats["coverage_pct"]
-        verb = "BETTER" if d > 0 else ("WORSE" if d < 0 else "EQUAL")
-        print(f"  total coverage vs baseline: {d:+.2f} pts  ->  {verb}")
+    for label, stats in results:
+        print_report(label, stats, len(targets))
+
+    # Comparison table when there's more than one list, ranked by coverage then
+    # by how many were cracked within 1M guesses (ties -> earlier is better).
+    if len(results) > 1:
+        budgets_sorted = sorted(results[0][1]["at_budget"])
+        key_budget = min((b for b in budgets_sorted if b >= 1_000_000),
+                         default=budgets_sorted[-1])
+        ranked = sorted(
+            results,
+            key=lambda r: (-r[1]["coverage_pct"], -r[1]["at_budget"].get(key_budget, 0)),
+        )
+        print("\n=== RANKING (best first) ===")
+        print(f"  {'list':<28} {'coverage':>9}  {'@'+_fmt_budget(key_budget):>10}")
+        for label, stats in ranked:
+            print(f"  {label:<28} {stats['coverage_pct']:>8.2f}%  "
+                  f"{stats['at_budget'].get(key_budget, 0):>10,}")
+        print(f"\n  winner: {ranked[0][0]}")
 
 
 if __name__ == "__main__":

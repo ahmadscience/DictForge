@@ -33,6 +33,26 @@ python3 benchmark/crack_eval.py \
     --baseline   rockyou.txt
 ```
 
+### Comparing output orderings (freq vs markov vs hybrid)
+
+`--candidates` accepts several lists, so you can settle which `--sort` order wins
+*on your own target data* — which is exactly how you should decide whether to
+switch away from the `freq` default:
+
+```bash
+for s in freq markov hybrid; do
+  python3 dictforge.py --language en --sort $s --stdout > en-$s.txt
+done
+python3 benchmark/crack_eval.py \
+    --candidates en-freq.txt en-markov.txt en-hybrid.txt \
+    --target holdout_passwords.txt
+# prints a RANKING table and names the winner
+```
+
+The tool ships `freq` as the default on purpose: it's a strong, predictable
+baseline. `markov`/`hybrid` can do better on some corpora and worse on others —
+so prove it here before relying on it.
+
 ## Hashed targets (the real thing)
 
 For real hashes, use hashcat — straight dictionary mode mirrors this harness's
