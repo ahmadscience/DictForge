@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DictForge vs CeWL vs CUPP vs Crunch — Wordlist Tool Comparison</title>
+<meta name="description" content="How DictForge compares to CeWL, CUPP and Crunch for building password wordlists: data source, word ordering, hashcat/John rule output, languages and dependencies. An honest, side-by-side comparison.">
+<link rel="canonical" href="https://ahmadscience.github.io/DictForge/comparison.html">
+<meta name="robots" content="index, follow">
+
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="DictForge">
+<meta property="og:title" content="DictForge vs CeWL vs CUPP vs Crunch — Wordlist Tool Comparison">
+<meta property="og:description" content="Honest side-by-side comparison of DictForge, CeWL, CUPP and Crunch for building password wordlists.">
+<meta property="og:url" content="https://ahmadscience.github.io/DictForge/comparison.html">
+<meta property="og:image" content="https://ahmadscience.github.io/DictForge/og-image.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://ahmadscience.github.io/DictForge/og-image.png">
+
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<header class="site">
+  <div class="wrap">
+    <a class="brand" href="./"><span class="mark">⚒</span> DictForge</a>
+    <nav class="site">
+      <a href="guide.html">Guide</a>
+      <a href="comparison.html">Comparison</a>
+      <a href="faq.html">FAQ</a>
+      <a href="https://github.com/ahmadscience/DictForge">GitHub</a>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <section style="border:none;padding-top:48px">
+    <h1>DictForge vs CeWL vs CUPP vs Crunch</h1>
+    <p class="muted">
+      These tools solve different parts of the same problem — building a wordlist for
+      authorized password testing. They are complementary more than competing. Here is
+      an honest look at where each fits, and where DictForge is different.
+    </p>
+  </section>
+
+  <section>
+    <h2>At a glance</h2>
+    <table>
+      <thead>
+        <tr><th>Capability</th><th>DictForge</th><th>CeWL</th><th>CUPP</th><th>Crunch</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>Primary approach</td><td>Wikipedia + web corpora</td><td>Crawls a website</td><td>OSINT personal profile</td><td>Brute-force charset patterns</td></tr>
+        <tr><td>Multilingual source (300+ languages)</td><td class="yes">Yes</td><td class="no">Via target site</td><td class="no">No</td><td class="no">N/A</td></tr>
+        <tr><td>Website crawling</td><td class="yes">Yes (<code>--url</code>)</td><td class="yes">Yes</td><td class="no">No</td><td class="no">No</td></tr>
+        <tr><td>Frequency / Markov ordering</td><td class="yes">Yes</td><td class="no">No</td><td class="no">No</td><td class="no">No</td></tr>
+        <tr><td>hashcat / John rule output</td><td class="yes">Yes</td><td class="no">No</td><td class="no">No</td><td class="no">No</td></tr>
+        <tr><td>Password mutations</td><td class="yes">Yes (rules or <code>--password-mode</code>)</td><td class="no">No</td><td class="yes">Yes</td><td class="no">No</td></tr>
+        <tr><td>Dependencies</td><td class="yes">None (stdlib)</td><td class="no">Ruby + gems</td><td class="no">Python</td><td class="no">C (prebuilt)</td></tr>
+        <tr><td>License</td><td>MIT</td><td>GPL</td><td>GPL</td><td>GPL</td></tr>
+      </tbody>
+    </table>
+    <p class="muted">Tool descriptions reflect each project's documented behaviour; capabilities change, so check the upstream docs for the latest.</p>
+  </section>
+
+  <section>
+    <h2>Which should you use?</h2>
+
+    <h3>Use CeWL when…</h3>
+    <p>your target has a rich public website and you want words straight from <em>their</em>
+       pages. DictForge includes a crawl mode too, but CeWL is the long-established
+       specialist here.</p>
+
+    <h3>Use CUPP when…</h3>
+    <p>you are profiling a specific person from personal details (names, dates, pets) via
+       OSINT. That human-profiling angle is CUPP's focus and is outside DictForge's scope.</p>
+
+    <h3>Use Crunch when…</h3>
+    <p>you need every combination of a known character set and length (e.g. a known PIN
+       or key format). That is exhaustive brute force by pattern — a different job from a
+       corpus-based wordlist.</p>
+
+    <h3>Use DictForge when…</h3>
+    <p>you want a <strong>language-aware, corpus-driven</strong> wordlist that is already
+       ordered for crack rate and ready to feed hashcat or John — in any of hundreds of
+       languages, with zero dependencies. It is a strong fit for non-English targets and
+       for anyone who wants rule output instead of a giant pre-expanded file.</p>
+  </section>
+
+  <section>
+    <h2>The DictForge difference</h2>
+    <ul class="clean">
+      <li><strong>Ordering is a first-class feature.</strong> Most generators dump words in input order; DictForge ranks by frequency (or a Markov model) because guess order drives crack rate.</li>
+      <li><strong>Rules, not bloat.</strong> It emits a compact base list plus hashcat/John rules, so mutations happen at crack time instead of ballooning on disk.</li>
+      <li><strong>Truly multilingual.</strong> Any Wikipedia language edition, not just English.</li>
+      <li><strong>Nothing to install.</strong> One Python file, standard library only.</li>
+    </ul>
+    <div class="cta" style="margin-top:20px">
+      <a class="btn primary" href="https://github.com/ahmadscience/DictForge">View on GitHub</a>
+      <a class="btn" href="guide.html">Read the guide</a>
+    </div>
+  </section>
+
+</main>
+
+<footer class="site">
+  <div class="wrap">
+    <span>DictForge — MIT licensed, free and open source.</span>
+    <span><a href="https://github.com/ahmadscience/DictForge">github.com/ahmadscience/DictForge</a></span>
+  </div>
+</footer>
+
+</body>
+</html>

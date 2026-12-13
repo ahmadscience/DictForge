@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="DictForge">
+  <rect width="64" height="64" rx="14" fill="#0d1117"/>
+  <rect x="1" y="1" width="62" height="62" rx="13" fill="none" stroke="#30363d" stroke-width="2"/>
+  <!-- stylized anvil / forge mark -->
+  <text x="32" y="44" font-family="system-ui, sans-serif" font-size="38" font-weight="700" text-anchor="middle" fill="#f0883e">⚒</text>
+</svg>

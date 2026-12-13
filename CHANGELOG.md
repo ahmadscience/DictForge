@@ -12,6 +12,11 @@ The format is loosely based on [Keep a Changelog](https://keepachangelog.com/).
   GitHub URL redirects automatically.
 
 ### Added
+- **Project website & docs (`docs/`).** A zero-dependency GitHub Pages site
+  (landing page, how-to guide, tool comparison, FAQ) with full SEO metadata —
+  Open Graph/Twitter cards, canonical URLs, `sitemap.xml`, `robots.txt`, and
+  JSON-LD structured data (`SoftwareApplication`, `HowTo`, `FAQPage`). Plus a
+  root `llms.txt` and `CITATION.cff`. Enable under Settings → Pages → `/docs`.
 - **Full article-text extraction (`--source pages`).** Streams the
   `{lang}wiki-latest-pages-articles.xml.bz2` dump, decompresses it on the fly,
   and extracts words from real article prose — several times more unique

@@ -1,0 +1,26 @@
+cff-version: 1.2.0
+message: "If you use DictForge in your work, please cite it as below."
+title: "DictForge: a multilingual, zero-dependency wordlist generator for authorized password-strength testing"
+abstract: >-
+  DictForge (formerly Wikipedia Wordlist Generator) is a free, open-source
+  command-line tool that builds custom password wordlists from live Wikipedia
+  data in any language or by crawling a website, orders them by frequency or a
+  Markov character model, and emits hashcat and John the Ripper rule files. It
+  is implemented in a single Python file using only the standard library.
+type: software
+authors:
+  - alias: ahmadscience
+    name: "ahmadscience and the DictForge contributors"
+repository-code: "https://github.com/ahmadscience/DictForge"
+url: "https://ahmadscience.github.io/DictForge/"
+license: MIT
+keywords:
+  - wordlist generator
+  - password cracking
+  - hashcat
+  - john the ripper
+  - penetration testing
+  - security tools
+  - wikipedia
+version: "1.0.0"
+date-released: "2026-12-13"

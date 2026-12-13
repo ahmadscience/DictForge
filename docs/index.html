@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DictForge — Multilingual Wordlist Generator for hashcat &amp; John the Ripper</title>
+<meta name="description" content="DictForge is a free, zero-dependency wordlist generator for authorized password-strength testing. Build custom wordlists from live Wikipedia data in any language, order them by frequency or a Markov model, and emit hashcat and John the Ripper rules.">
+<link rel="canonical" href="https://ahmadscience.github.io/DictForge/">
+<meta name="keywords" content="wordlist generator, password wordlist, hashcat wordlist, john the ripper wordlist, custom wordlist, wikipedia wordlist, multilingual wordlist, password cracking, penetration testing, CeWL alternative, CUPP alternative, dictionary attack">
+<meta name="author" content="ahmadscience and the DictForge contributors">
+<meta name="robots" content="index, follow">
+
+<!-- Open Graph -->
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="DictForge">
+<meta property="og:title" content="DictForge — Multilingual Wordlist Generator for hashcat &amp; John the Ripper">
+<meta property="og:description" content="Free, zero-dependency wordlist generator for authorized password-strength testing. Live Wikipedia data in any language, frequency/Markov ordering, and native hashcat &amp; John rules.">
+<meta property="og:url" content="https://ahmadscience.github.io/DictForge/">
+<meta property="og:image" content="https://ahmadscience.github.io/DictForge/og-image.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+
+<!-- Twitter -->
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="DictForge — Multilingual Wordlist Generator">
+<meta name="twitter:description" content="Free, zero-dependency wordlist generator for authorized password-strength testing. Wikipedia data in any language, frequency/Markov ordering, hashcat &amp; John rules.">
+<meta name="twitter:image" content="https://ahmadscience.github.io/DictForge/og-image.png">
+
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "SoftwareApplication",
+  "name": "DictForge",
+  "alternateName": "Wikipedia Wordlist Generator",
+  "applicationCategory": "SecurityApplication",
+  "applicationSubCategory": "Password security / wordlist generation",
+  "operatingSystem": "Linux, macOS, Windows",
+  "description": "A free, open-source, zero-dependency wordlist generator for authorized password-strength testing. Builds custom wordlists from live Wikipedia data in any language, orders them by frequency or a Markov character model, and emits hashcat and John the Ripper rule files.",
+  "url": "https://ahmadscience.github.io/DictForge/",
+  "downloadUrl": "https://github.com/ahmadscience/DictForge",
+  "codeRepository": "https://github.com/ahmadscience/DictForge",
+  "programmingLanguage": "Python",
+  "license": "https://opensource.org/licenses/MIT",
+  "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+  "featureList": [
+    "Live Wikipedia data source in any language",
+    "Full article-text extraction for richer vocabulary",
+    "Frequency and Markov-model word ordering",
+    "hashcat and John the Ripper rule output",
+    "Website crawling mode",
+    "Zero external dependencies (Python 3.6+ standard library)"
+  ],
+  "keywords": "wordlist generator, hashcat, john the ripper, password cracking, penetration testing, wikipedia"
+}
+</script>
+</head>
+<body>
+
+<header class="site">
+  <div class="wrap">
+    <a class="brand" href="./"><span class="mark">⚒</span> DictForge</a>
+    <nav class="site">
+      <a href="guide.html">Guide</a>
+      <a href="comparison.html">Comparison</a>
+      <a href="faq.html">FAQ</a>
+      <a href="https://github.com/ahmadscience/DictForge">GitHub</a>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <section class="hero">
+    <h1>Forge the <span class="tag">right</span> wordlist,<br>in any language.</h1>
+    <p class="lede">
+      DictForge is a free, zero-dependency wordlist generator for
+      <strong>authorized password-strength testing</strong>. Pull live Wikipedia data
+      in any language, order it the way crackers actually work, and feed hashcat or
+      John the Ripper directly.
+    </p>
+    <div class="cta">
+      <a class="btn primary" href="https://github.com/ahmadscience/DictForge">⭐ View on GitHub</a>
+      <a class="btn" href="guide.html">Read the guide</a>
+    </div>
+  </section>
+
+  <section>
+    <h2>30-second start</h2>
+    <p>No packages to install — it runs on the Python 3.6+ standard library alone.</p>
+    <pre><code>git clone https://github.com/ahmadscience/DictForge.git
+cd DictForge
+
+# A Norwegian wordlist plus a hashcat rule file to mutate it at crack time
+python3 dictforge.py --language no --rules hashcat
+
+# Richer vocabulary straight from article text
+python3 dictforge.py --language simple --source pages --max-articles 5000</code></pre>
+  </section>
+
+  <section>
+    <h2>Why DictForge</h2>
+    <div class="grid">
+      <div class="card">
+        <h3>🌍 Any language</h3>
+        <p>Generates wordlists from the live Wikipedia dump of any of 300+ language editions — not just English.</p>
+      </div>
+      <div class="card">
+        <h3>🎯 Crack-rate ordering</h3>
+        <p>Ranks candidates by frequency (and optionally a Markov character model), because guess <em>order</em> is what drives crack rate.</p>
+      </div>
+      <div class="card">
+        <h3>⚙️ Native rule output</h3>
+        <p>Emits a compact base list plus hashcat or John the Ripper rules, so you mutate at crack time instead of bloating the disk.</p>
+      </div>
+      <div class="card">
+        <h3>📚 Article-text mining</h3>
+        <p><code>--source pages</code> extracts words from real article prose — several times more vocabulary than titles alone.</p>
+      </div>
+      <div class="card">
+        <h3>🕸️ Website crawling</h3>
+        <p>Point it at a target's own site (<code>--url</code>) to harvest on-topic words, the way CeWL does.</p>
+      </div>
+      <div class="card">
+        <h3>🪶 Zero dependencies</h3>
+        <p>One Python file, standard library only. Nothing to <code>pip install</code>, nothing to audit.</p>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2>Built for defenders and auditors</h2>
+    <p>
+      Strong, unique passphrases survive these lists; weak, predictable ones do not.
+      That is the point. Use DictForge to <strong>audit the strength of credentials
+      you are authorized to test</strong> — your own systems, a CTF, or an engagement
+      with written permission. See the
+      <a href="https://github.com/ahmadscience/DictForge#responsible-use">responsible-use policy</a>.
+    </p>
+    <p class="muted">
+      New to this? Start with the <a href="guide.html">step-by-step guide</a>,
+      compare it to <a href="comparison.html">CeWL, CUPP and Crunch</a>, or skim the
+      <a href="faq.html">FAQ</a>.
+    </p>
+  </section>
+
+</main>
+
+<footer class="site">
+  <div class="wrap">
+    <span>DictForge — MIT licensed, free and open source.</span>
+    <span><a href="https://github.com/ahmadscience/DictForge">github.com/ahmadscience/DictForge</a></span>
+  </div>
+</footer>
+
+</body>
+</html>
