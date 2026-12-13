@@ -1,0 +1,41 @@
+# Changelog
+
+All notable changes to this project are documented here.
+The format is loosely based on [Keep a Changelog](https://keepachangelog.com/).
+
+## [Unreleased]
+
+### Added
+- **Beautiful, TTY-aware CLI.** Colored output, a small banner, a smooth
+  progress bar and spinner, and a friendly success summary with next-step
+  hints. Colors auto-disable when output is piped, when `NO_COLOR` is set, or
+  with `--no-color`.
+- **Beginner-friendly interactive mode.** Running with no arguments shows a
+  short guided language search (instead of dumping ~400 languages) and offers
+  to generate cracker rules.
+- **Rule output** (`--rules hashcat|jtr`): emit a frequency-ranked base
+  wordlist plus a hashcat/John rule file and apply mutations at crack time,
+  instead of pre-expanding to disk. Equivalence to `--password-mode` is proven
+  in `tests/test_rules.py`.
+- **Community files:** `LICENSE` (MIT), `CONTRIBUTING.md`, `CODE_OF_CONDUCT.md`,
+  `SECURITY.md`, issue/PR templates, and this changelog.
+- **Benchmark harness** (`benchmark/`): an independent crack-rate gate
+  (coverage, cracked@budget, guesses-to-crack) for validating changes.
+
+### Changed
+- **Live data source.** Replaced the `static_html_dumps` source (frozen in 2008,
+  no longer served) with the regularly-updated
+  `{lang}wiki-latest-all-titles-in-ns0.gz` dumps. Still zero-dependency
+  (gzip handled in-stream).
+- **Frequency ranking by default** (`--sort freq|alpha|len`) — crack rate is
+  dominated by guess order.
+- Titles are split into component words (`Oka_Tokat` → `Oka`, `Tokat`).
+- Requests now send a descriptive Wikimedia User-Agent (the old default agent
+  was rejected with `403`).
+
+### Fixed
+- Progress output no longer floods the terminal when stderr is not a TTY.
+
+## Credits
+- Original PowerShell version by ChrisAD:
+  https://github.com/ChrisAD/wiki-dictionary-creator

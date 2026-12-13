@@ -1,41 +1,43 @@
 # Wikipedia Wordlist Generator
 
-A Python script to generate wordlists and **near-human password candidates** from Wikipedia static HTML dumps. Extracts article titles from Wikipedia dumps in various languages, cleans the text, and produces dictionary files useful for penetration testing, password auditing, and linguistic analysis.
+[![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
+[![Python 3.6+](https://img.shields.io/badge/python-3.6%2B-blue.svg)](https://www.python.org/)
+[![Dependencies: none](https://img.shields.io/badge/dependencies-none-brightgreen.svg)](#installation)
+[![PRs welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg)](CONTRIBUTING.md)
 
-Credits to ChrisAD for the original PowerShell version: https://github.com/ChrisAD/wiki-dictionary-creator
+Build high-quality, **frequency-ranked wordlists** — and ready-to-use
+**hashcat / John rules** — from live Wikipedia in any language, or by crawling a
+website. One file, **zero dependencies**, friendly enough for your first day and
+sharp enough for a real engagement.
+
+> For **authorised** security testing, password auditing, research and
+> education only — see [Responsible use](#responsible-use).
+
+Credits to ChrisAD for the original PowerShell version:
+<https://github.com/ChrisAD/wiki-dictionary-creator>
 
 ---
 
-## What's new (Phase 0)
+## Quick start
 
-This is the first of a staged overhaul toward a corpus-grade, crack-benchmarked
-tool. Phase 0 fixes the foundations:
+No installation, no packages — just Python 3.6+.
 
-- **Dead data source replaced.** The previous `other/static_html_dumps/` source
-  was frozen in **2008** and is no longer served by Wikimedia. The tool now uses
-  the per-language `{lang}wiki-latest-all-titles-in-ns0.gz` dumps, which are
-  regenerated regularly (gzip handled in-stream, still zero external deps).
-- **Full title vocabulary.** Titles are now split into their component words
-  (`Oka_Tokat` → `Oka`, `Tokat`) instead of being flattened.
-- **Frequency ranking.** Output is ordered by how often each word actually
-  occurs (`--sort freq`, default), not alphabetically — the single biggest
-  cheap win for crack rate.
-- **stdout streaming** (`--stdout`) for direct piping into hashcat/John.
-- **Correct Wikimedia User-Agent.** Requests now send a descriptive agent, as
-  Wikimedia's policy requires (the old default agent got `403 Forbidden`).
-- **Benchmark harness** in [`benchmark/`](benchmark/) — an independent,
-  reproducible crack-rate gate so later changes have to *prove* they help.
+```sh
+git clone https://github.com/ahmadscience/Wikipedia_Wordlist_Dictionary_Creator.git
+cd Wikipedia_Wordlist_Dictionary_Creator
 
-### What's new (Phase 2)
+# 1) Guided mode — just run it and follow the prompts
+python3 Wikipedia-Wordlist-Generator.py
 
-- **Rule output (`--rules hashcat|jtr`).** Pre-expanding every `Word2024!`
-  variant to disk is the slow, storage-heavy way to do it. Instead, emit a
-  frequency-ranked **base wordlist** plus a **rule file** and let the cracker
-  apply the mutations on the fly (billions of candidates in GPU/CPU memory, not
-  on disk). The emitted rules are a superset of `--password-mode`; equivalence
-  is proven in [`tests/test_rules.py`](tests/test_rules.py).
-- `--password-mode` is kept as an **offline-expansion fallback** for when you
-  can't run a rule-capable cracker.
+# 2) A Norwegian wordlist, most-common words first
+python3 Wikipedia-Wordlist-Generator.py --language no --no-numbers
+
+# 3) A base list + hashcat rules, ready to crack
+python3 Wikipedia-Wordlist-Generator.py --language no --rules hashcat
+```
+
+That's it. The tool prints where it saved your files and the exact command to
+use them. See the [changelog](CHANGELOG.md) for what's new.
 
 ---
 
@@ -43,8 +45,9 @@ tool. Phase 0 fixes the foundations:
 
 - **Live Wikipedia data source** — pulls the current, regularly-regenerated
   `all-titles-in-ns0` dump for any language edition. (The old `static_html_dumps`
-  source this tool used was frozen in 2008 and is no longer published; see
-  *What's new* below.)
+  source this tool used was frozen in 2008 and is no longer published.)
+- **Beautiful, friendly CLI** — colored output, a clean progress bar, a guided
+  interactive mode, and plain output when piped (`--no-color` / `NO_COLOR` honored).
 - **Frequency-ranked output by default (`--sort freq`)** — words come out
   most-common-first, which is what actually drives crack rate. `alpha` and `len`
   ordering are also available.
@@ -80,11 +83,11 @@ tool. Phase 0 fixes the foundations:
 ## Installation
 
 ```sh
-git clone https://github.com/whatsdd/wikipedia_wordlist_dictionary_creator.git
-cd wikipedia_wordlist_dictionary_creator
+git clone https://github.com/ahmadscience/Wikipedia_Wordlist_Dictionary_Creator.git
+cd Wikipedia_Wordlist_Dictionary_Creator
 ```
 
-No packages to install.
+No packages to install — it uses only the Python 3.6+ standard library.
 
 ---
 
@@ -326,3 +329,42 @@ London2024
 London!
 london123!
 ```
+
+> **Prefer `--rules`** — it reproduces all of the above at crack time without
+> writing a giant file to disk. `--password-mode` stays as an offline fallback.
+
+---
+
+## Contributing
+
+Contributions of every size are welcome — new languages, cleaning rules,
+cracker integrations, docs, bug fixes. The one firm rule: **stay simple and
+dependency-free** (standard library only).
+
+```sh
+# run the tests before you push
+python3 -m py_compile Wikipedia-Wordlist-Generator.py
+python3 tests/test_rules.py
+```
+
+See [`CONTRIBUTING.md`](CONTRIBUTING.md) for guidelines and
+[`CODE_OF_CONDUCT.md`](CODE_OF_CONDUCT.md). Good first issues are a great place
+to start.
+
+---
+
+## Responsible use
+
+This tool is for **authorised** security testing, password auditing, research
+and education. Don't point it at systems, accounts or websites you don't own or
+have written permission to test; in crawl mode, respect `robots.txt`, terms of
+service and a considerate request `--rate`. You are responsible for how you use
+what it produces. See [`SECURITY.md`](SECURITY.md).
+
+---
+
+## License
+
+[MIT](LICENSE) © 2026 ahmadscience and the Wikipedia Wordlist Generator
+contributors. Based on the original PowerShell version by
+[ChrisAD](https://github.com/ChrisAD/wiki-dictionary-creator).
