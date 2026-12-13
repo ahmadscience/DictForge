@@ -1,4 +1,5 @@
 import argparse
+import gzip
 import logging
 import os
 import re
@@ -77,6 +78,9 @@ class SpinnerBar:
 _IP_RE = re.compile(r"^(?:[0-9]{1,3}\.){3}[0-9]{1,3}$")
 _HASH_RE = re.compile(r"_[0-9a-f]{4,}$", re.IGNORECASE)
 _SPLIT_RE = re.compile(r"[;,.!@#%&()]")
+# In the all-titles dumps, words within a title are joined by underscores
+# (e.g. "Oka_Tokat"); titles may also carry quotes, slashes and punctuation.
+_TITLE_SPLIT_RE = re.compile(r"[\s_/\\;,.!?@#%&()\[\]{}<>\"'’:|+*=~\-]+")
 _DIGITS_ONLY_RE = re.compile(r"^\d+$")
 _EMOJI_RE = re.compile(
     "["
@@ -89,70 +93,122 @@ _EMOJI_RE = re.compile(
 )
 
 
-# ── Fetch available Wikipedia dumps ───────────────────────────────────────────
+# ── Live Wikipedia data source ─────────────────────────────────────────────────
+#
+# The old `other/static_html_dumps/` source this tool used was frozen in 2008 and
+# is no longer published by Wikimedia. We now use the per-language "all-titles-in-
+# ns0" dumps under https://dumps.wikimedia.org/{lang}wiki/latest/, which are
+# regenerated regularly and contain every current article title, one per line.
 
-def get_wikipedia_dumps(retries: int = 3, delay: int = 5):
-    url = "https://dumps.wikimedia.org/other/static_html_dumps/current/"
-    logging.info("Fetching available Wikipedia language dumps...")
+DUMPS_BASE = "https://dumps.wikimedia.org/"
+_TITLES_FILE = "{lang}wiki-latest-all-titles-in-ns0.gz"
+_TITLES_HEADER = "page_title"
+
+# Wikimedia's User-Agent policy rejects requests sent with the default
+# library/bot agent (HTTP 403). A descriptive agent is required.
+# https://foundation.wikimedia.org/wiki/Policy:Wikimedia_Foundation_User-Agent_Policy
+_WIKIMEDIA_UA = (
+    "WikipediaWordlistGenerator/1.0 "
+    "(+https://github.com/ahmadscience/Wikipedia_Wordlist_Dictionary_Creator)"
+)
+
+# Wikis listed in the backup index that are not single-language Wikipedia
+# editions (sister projects / multi-language wikis). Excluded from the browser.
+_NON_LANGUAGE_WIKIS = {
+    "commons", "wikidata", "meta", "species", "incubator", "mediawiki",
+    "foundation", "sources", "login", "outreach", "beta",
+    "wikimania", "test", "test2", "testwikidata", "centralauth", "nostalgia",
+}
+
+# Fallback language list if the live index cannot be fetched (offline, etc.).
+_FALLBACK_LANGUAGES = sorted({
+    "en", "de", "fr", "es", "it", "pt", "nl", "pl", "ru", "sv", "no", "da",
+    "fi", "ja", "zh", "ar", "tr", "ko", "cs", "uk", "fa", "he", "id", "ro",
+    "hu", "el", "vi", "th", "bg", "hr", "sr", "sk", "sl", "et", "lt", "lv",
+    "simple",
+})
+
+
+def get_wikipedia_languages(retries: int = 3, delay: int = 5) -> list:
+    """Return a sorted list of available Wikipedia language codes (live)."""
+    index_url = urljoin(DUMPS_BASE, "backup-index.html")
+    logging.info("Fetching available Wikipedia language editions...")
+    req = urllib.request.Request(index_url, headers={"User-Agent": _WIKIMEDIA_UA})
     for attempt in range(retries):
         try:
-            with urllib.request.urlopen(url, timeout=10) as response:
-                html = response.read().decode("utf-8")
-            links = re.findall(r'href="(.*?)"', html)
-            links = [link for link in links if link != "../"]
-            logging.debug("Found %d language dumps.", len(links))
-            return url, links
+            with urllib.request.urlopen(req, timeout=15) as response:
+                html = response.read().decode("utf-8", errors="replace")
+            # Links look like <a href="enwiki/...">enwiki</a>
+            codes = set(re.findall(r'href="([a-z0-9][a-z0-9_-]*)wiki/?', html))
+            langs = sorted(
+                c for c in codes
+                if c not in _NON_LANGUAGE_WIKIS and not c.endswith("wiki")
+            )
+            if langs:
+                logging.debug("Found %d language editions.", len(langs))
+                return langs
+            logging.warning("Index returned no language editions; using fallback list.")
+            return list(_FALLBACK_LANGUAGES)
         except OSError as e:
             logging.warning("Attempt %d/%d failed: %s", attempt + 1, retries, e)
             if attempt < retries - 1:
                 time.sleep(delay)
-    logging.error("Failed to retrieve Wikipedia dumps after %d attempts.", retries)
-    return url, []
+    logging.error("Could not fetch live language index; using fallback list.")
+    return list(_FALLBACK_LANGUAGES)
 
 
 # ── Download titles for one language ──────────────────────────────────────────
 
 def download_titles(
-    url: str,
     language: str,
     save_path: Path,
     force: bool = False,
     retries: int = 3,
     delay: int = 5,
 ) -> bool:
+    """Download and gzip-decompress one language's all-titles dump to save_path.
+
+    The on-disk cache (`save_path`) holds decompressed UTF-8 text, one title per
+    line, so the rest of the pipeline is unchanged.
+    """
     if save_path.exists() and not force:
         logging.info("Using cached file: %s", save_path)
         return True
 
-    language_url = urljoin(url, f"{language}/html.lst")
+    filename = _TITLES_FILE.format(lang=language)
+    language_url = urljoin(DUMPS_BASE, f"{language}wiki/latest/{filename}")
     logging.info("Downloading %s ...", language_url)
 
     for attempt in range(retries):
         try:
-            req = urllib.request.Request(language_url, headers={"Accept-Encoding": "identity"})
-            with urllib.request.urlopen(req, timeout=30) as response:
-                content_length = response.headers.get("Content-Length")
-                if content_length:
-                    total_kb = int(content_length) // 1024
-                    bar = ProgressBar(total_kb, f"  Downloading {language}")
-                else:
-                    bar = SpinnerBar(f"  Downloading {language}")
+            req = urllib.request.Request(
+                language_url, headers={"User-Agent": _WIKIMEDIA_UA}
+            )
+            with urllib.request.urlopen(req, timeout=60) as response:
+                # Decompressed size is unknown up front, so show a spinner that
+                # ticks per MB of decompressed titles.
+                bar = SpinnerBar(f"  Downloading {language}")
 
-                chunks = []
-                while True:
-                    chunk = response.read(65536)
-                    if not chunk:
-                        break
-                    chunks.append(chunk)
-                    bar.update(len(chunk) // 1024)
+                # Stream-decompress gzip so we never hold the whole file in RAM.
+                decompressor = gzip.GzipFile(fileobj=response)
+                with save_path.open("w", encoding="utf-8") as out:
+                    while True:
+                        chunk = decompressor.read(1 << 20)
+                        if not chunk:
+                            break
+                        out.write(chunk.decode("utf-8", errors="replace"))
+                        bar.update()
                 bar.close()
 
-            content = b"".join(chunks).decode("utf-8")
-            save_path.write_text(content, encoding="utf-8")
             logging.info("Saved to %s", save_path)
             return True
-        except OSError as e:
+        except (OSError, EOFError, gzip.BadGzipFile) as e:
             logging.warning("Attempt %d/%d failed: %s", attempt + 1, retries, e)
+            if save_path.exists():
+                try:
+                    save_path.unlink()
+                except OSError:
+                    pass
             if attempt < retries - 1:
                 time.sleep(delay)
 
@@ -226,33 +282,35 @@ def clean_titles(
     min_length: int = 3,
     max_length: int = None,
     no_numbers: bool = False,
-) -> set:
+) -> Counter:
+    """Extract words from an all-titles dump, keeping per-word frequency counts.
+
+    Returns a Counter mapping word -> number of titles it appeared in, so output
+    can later be ranked by how common a word actually is (not just alphabetically).
+    """
     try:
         lines = file_path.read_text(encoding="utf-8").splitlines()
     except FileNotFoundError:
         logging.error("File not found: %s", file_path)
-        return set()
+        return Counter()
 
     total = len(lines)
-    logging.info("Processing %d lines from %s ...", total, file_path.name)
+    logging.info("Processing %d titles from %s ...", total, file_path.name)
     bar = ProgressBar(total, "  Cleaning  ")
 
-    cleaned: set = set()
+    cleaned: Counter = Counter()
     for line in lines:
         bar.update()
         clean = line.strip()
-        clean = clean.split("/")[-1].split(".")[0]
-        if "~" in clean:
-            clean = clean.split("~")[-1]
-        clean = _HASH_RE.sub("", clean)
-        clean = clean.replace("_", "").replace("-", "")
-        clean = clean.replace("(", "").replace(")", "")
+        if not clean or clean == _TITLES_HEADER:
+            continue
         if _IP_RE.match(clean):
             continue
-        for word in _SPLIT_RE.split(clean):
+        clean = _HASH_RE.sub("", clean)
+        for word in _TITLE_SPLIT_RE.split(clean):
             w = _filter_word(word, min_length, max_length, no_numbers)
             if w:
-                cleaned.add(w)
+                cleaned[w] += 1
 
     bar.close()
     logging.info("Extracted %d unique words.", len(cleaned))
@@ -309,7 +367,7 @@ def extract_words_from_html(
     max_length: int = None,
     no_numbers: bool = False,
 ):
-    """Parse HTML, return (set_of_words, list_of_absolute_urls)."""
+    """Parse HTML, return (Counter_of_words, list_of_absolute_urls)."""
     parser = HtmlWordExtractor()
     try:
         parser.feed(html)
@@ -326,14 +384,14 @@ def extract_words_from_html(
         except Exception:
             pass
 
-    # Extract and filter words from visible text
-    words: set = set()
+    # Extract and filter words from visible text (keeping frequency counts)
+    words: Counter = Counter()
     for chunk in parser.text.split():
         chunk = chunk.strip("'\".,!?;:-()")
         for word in _SPLIT_RE.split(chunk):
             w = _filter_word(word, min_length, max_length, no_numbers)
             if w:
-                words.add(w)
+                words[w] += 1
 
     return words, links
 
@@ -366,14 +424,14 @@ def crawl_url(
     min_length: int,
     max_length,
     no_numbers: bool,
-) -> set:
-    """BFS-crawl start_url up to depth hops; return set of extracted words."""
+) -> Counter:
+    """BFS-crawl start_url up to depth hops; return Counter of extracted words."""
     ua = user_agent or _DEFAULT_UA
     min_interval = 1.0 / rate if rate > 0 else 0.0
 
     queue: deque = deque([(start_url, 0)])
     visited: set = set()
-    all_words: set = set()
+    all_words: Counter = Counter()
     last_request_time = 0.0
 
     spinner = SpinnerBar(f"  Crawling {urlparse(start_url).netloc}")
@@ -407,7 +465,7 @@ def crawl_url(
             continue
 
         words, links = extract_words_from_html(html, url, min_length, max_length, no_numbers)
-        all_words |= words
+        all_words.update(words)
 
         if current_depth < depth:
             for link in links:
@@ -429,9 +487,22 @@ _NUM_SUFFIXES = ["1", "12", "123", "1234", "12345"]
 _SYM_SUFFIXES = ["!", "@", "#", "1!", "123!"]
 
 
-def generate_password_variants(words: set) -> list:
+def generate_password_variants(words) -> list:
+    """Expand base words into candidate passwords, preserving input order.
+
+    `words` should be an ordered iterable (e.g. frequency-ranked). Candidates are
+    emitted base-by-base in that order and de-duplicated on first occurrence, so a
+    truncated output still favours the most common bases.
+    """
+    words = list(words)
     logging.info("Generating password variants for %d base words...", len(words))
-    variants: set = set()
+    seen: set = set()
+    result: list = []
+
+    def _add(candidate: str) -> None:
+        if candidate not in seen:
+            seen.add(candidate)
+            result.append(candidate)
 
     bar = ProgressBar(len(words), "  Variants  ")
     for word in words:
@@ -441,28 +512,28 @@ def generate_password_variants(words: set) -> list:
         upper = word.upper()
 
         for form in (lower, title, upper):
-            variants.add(form)
+            _add(form)
         for suf in _NUM_SUFFIXES:
-            variants.add(lower + suf)
-            variants.add(title + suf)
+            _add(lower + suf)
+            _add(title + suf)
         for year in _YEARS:
-            variants.add(title + year)
-            variants.add(lower + year)
+            _add(title + year)
+            _add(lower + year)
         for sym in _SYM_SUFFIXES:
-            variants.add(title + sym)
-            variants.add(lower + sym)
+            _add(title + sym)
+            _add(lower + sym)
 
     bar.close()
-    result = sorted(variants)
     logging.info("Generated %d password candidates.", len(result))
     return result
 
 
 # ── Statistics ─────────────────────────────────────────────────────────────────
 
-def print_stats(words: list, base_count: int = None) -> None:
+def print_stats(words: list, base_count: int = None, to_stderr: bool = False) -> None:
+    out = sys.stderr if to_stderr else sys.stdout
     if not words:
-        print("\n[Stats] No words to report.")
+        print("\n[Stats] No words to report.", file=out)
         return
 
     lengths = [len(w) for w in words]
@@ -472,19 +543,19 @@ def print_stats(words: list, base_count: int = None) -> None:
     first_chars = Counter(w[0] for w in words if w)
     top5 = first_chars.most_common(5)
 
-    print("\n" + "=" * 50)
-    print("  WORDLIST STATISTICS")
-    print("=" * 50)
+    print("\n" + "=" * 50, file=out)
+    print("  WORDLIST STATISTICS", file=out)
+    print("=" * 50, file=out)
     if base_count is not None:
-        print(f"  Base words extracted : {base_count:,}")
-        print(f"  Password candidates  : {len(words):,}")
+        print(f"  Base words extracted : {base_count:,}", file=out)
+        print(f"  Password candidates  : {len(words):,}", file=out)
     else:
-        print(f"  Total words          : {len(words):,}")
-    print(f"  Average word length  : {avg:.1f} chars")
-    print(f"  Shortest word        : '{shortest}' ({len(shortest)} chars)")
-    print(f"  Longest word         : '{longest}' ({len(longest)} chars)")
-    print(f"  Top 5 starting chars : {', '.join(f'{c!r}({n})' for c, n in top5)}")
-    print("=" * 50)
+        print(f"  Total words          : {len(words):,}", file=out)
+    print(f"  Average word length  : {avg:.1f} chars", file=out)
+    print(f"  Shortest word        : '{shortest}' ({len(shortest)} chars)", file=out)
+    print(f"  Longest word         : '{longest}' ({len(longest)} chars)", file=out)
+    print(f"  Top 5 starting chars : {', '.join(f'{c!r}({n})' for c, n in top5)}", file=out)
+    print("=" * 50, file=out)
 
 
 # ── Popular language presets ───────────────────────────────────────────────────
@@ -507,34 +578,64 @@ def get_working_dir() -> Path:
 
 # ── Output helpers ─────────────────────────────────────────────────────────────
 
+def order_words(counts, sort: str) -> list:
+    """Order words for output.
+
+    freq  -> most frequent first (ties broken alphabetically); best for cracking,
+             since crack rate is dominated by the order candidates are tried in.
+    alpha -> alphabetical (legacy behaviour).
+    len   -> shortest first, then alphabetical.
+    """
+    if sort == "alpha":
+        return sorted(counts)
+    if sort == "len":
+        return sorted(counts, key=lambda w: (len(w), w))
+    # default: frequency
+    return sorted(counts, key=lambda w: (-counts[w], w))
+
+
+def _emit(lines: list, path: Path, stream: bool, kind: str) -> None:
+    """Write lines to stdout (stream) or to path, logging the destination."""
+    if stream:
+        sys.stdout.write("\n".join(lines))
+        sys.stdout.write("\n")
+        sys.stdout.flush()
+        logging.info("Streamed %d %s to stdout.", len(lines), kind)
+    else:
+        path.write_text("\n".join(lines), encoding="utf-8")
+        logging.info("%s saved: %s (%d lines)", kind.capitalize(), path, len(lines))
+
+
 def _save_and_report(
-    words: set,
+    counts,
     working_dir: Path,
     label: str,
     password_mode: bool,
     args,
 ) -> None:
-    """Shared final-step: optional password expansion, stats, write file."""
-    if not words:
+    """Shared final step: order (or expand), write/stream, and report stats."""
+    if not counts:
         logging.error("No words extracted. Nothing to save.")
         return
 
-    base_count = len(words)
+    stream = getattr(args, "stdout", False)
+    sort = getattr(args, "sort", "freq")
+    base_count = len(counts)
 
     if password_mode:
-        final_words = generate_password_variants(words)
-        pw_path = working_dir / f"{label}-passwords.txt"
-        pw_path.write_text("\n".join(final_words), encoding="utf-8")
-        logging.info("Password list saved: %s (%d candidates)", pw_path, len(final_words))
-        print_stats(final_words, base_count=base_count)
+        # Expand highest-frequency base words first so the stream is useful even
+        # if truncated. (Rule-based output is planned for a later phase.)
+        ordered_bases = order_words(counts, sort)
+        final_words = generate_password_variants(ordered_bases)
+        _emit(final_words, working_dir / f"{label}-passwords.txt", stream, "password candidates")
+        print_stats(final_words, base_count=base_count, to_stderr=stream)
     else:
-        final_words = sorted(words)
-        wl_path = working_dir / f"{label}-wordlist.txt"
-        wl_path.write_text("\n".join(final_words), encoding="utf-8")
-        logging.info("Wordlist saved: %s (%d words)", wl_path, len(final_words))
-        print_stats(final_words)
+        final_words = order_words(counts, sort)
+        _emit(final_words, working_dir / f"{label}-wordlist.txt", stream, "wordlist")
+        print_stats(final_words, to_stderr=stream)
 
-    print("\nProcess completed successfully.")
+    if not stream:
+        print("\nProcess completed successfully.")
 
 
 # ── CLI ────────────────────────────────────────────────────────────────────────
@@ -668,6 +769,19 @@ examples:
         help="Generate near-human password candidates (case + number/year/symbol suffixes)",
     )
     shared_group.add_argument(
+        "--sort",
+        choices=["freq", "alpha", "len"],
+        default="freq",
+        help="Output order: freq (default, most common first — best for cracking), "
+             "alpha, or len",
+    )
+    shared_group.add_argument(
+        "--stdout",
+        action="store_true",
+        help="Write the final wordlist/passwords to stdout instead of files "
+             "(pipe straight into hashcat/john); logs and stats go to stderr",
+    )
+    shared_group.add_argument(
         "--verbose", "-v",
         action="store_true",
         help="Enable debug logging",
@@ -720,11 +834,11 @@ def main() -> None:
             logging.error("No URLs to crawl.")
             return
 
-        merged_words: set = set()
+        merged_words: Counter = Counter()
         try:
             for url in urls:
                 logging.info("Starting crawl: %s (depth=%d, scope=%s)", url, args.depth, args.scope)
-                merged_words |= crawl_url(
+                merged_words.update(crawl_url(
                     start_url=url,
                     depth=args.depth,
                     rate=args.rate,
@@ -733,7 +847,7 @@ def main() -> None:
                     min_length=args.min_length,
                     max_length=args.max_length,
                     no_numbers=args.no_numbers,
-                )
+                ))
         except KeyboardInterrupt:
             logging.warning(
                 "Interrupted — saving partial results (%d words collected)...",
@@ -749,7 +863,7 @@ def main() -> None:
         return
 
     # ── Wikipedia dump mode ──────────────────────────────────────
-    url, links = get_wikipedia_dumps()
+    links = get_wikipedia_languages()
     if not links:
         return
 
@@ -771,14 +885,14 @@ def main() -> None:
 
     logging.info("Selected language(s): %s", ", ".join(languages))
 
-    merged_words = set()
+    merged_words: Counter = Counter()
     try:
         for lang in languages:
             lang_upper = lang.upper()
             file_path = working_dir / f"{lang_upper}-unfiltered.txt"
             dict_path = working_dir / f"{lang_upper}-wordlist.txt"
 
-            if not download_titles(url, lang, file_path, force=args.force):
+            if not download_titles(lang, file_path, force=args.force):
                 logging.warning("Skipping %s due to download failure.", lang)
                 continue
 
@@ -788,11 +902,15 @@ def main() -> None:
                 max_length=args.max_length,
                 no_numbers=args.no_numbers,
             )
-            merged_words |= words
+            merged_words.update(words)
 
-            sorted_words = sorted(words)
-            dict_path.write_text("\n".join(sorted_words), encoding="utf-8")
-            logging.info("Wordlist saved: %s (%d words)", dict_path, len(sorted_words))
+            # For multi-language runs, write each language's own file too (the
+            # combined output is handled below). Single-language runs are written
+            # once by _save_and_report. Skipped when streaming or in password mode.
+            if len(languages) > 1 and not args.stdout and not args.password_mode:
+                ordered = order_words(words, args.sort)
+                dict_path.write_text("\n".join(ordered), encoding="utf-8")
+                logging.info("Wordlist saved: %s (%d words)", dict_path, len(ordered))
 
     except KeyboardInterrupt:
         logging.warning(
@@ -800,13 +918,7 @@ def main() -> None:
             len(merged_words),
         )
 
-    if len(languages) > 1 and merged_words:
-        merged_path = working_dir / "MERGED-wordlist.txt"
-        sorted_merged = sorted(merged_words)
-        merged_path.write_text("\n".join(sorted_merged), encoding="utf-8")
-        logging.info("Merged wordlist saved: %s (%d words)", merged_path, len(sorted_merged))
-
-    label = "MERGED" if len(languages) > 1 else languages[0].upper()
+    label = "MERGED" if len(languages) > 1 else (languages[0].upper() if languages else "OUTPUT")
     _save_and_report(merged_words, working_dir, label, args.password_mode, args)
 
 
