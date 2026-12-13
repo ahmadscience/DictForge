@@ -11,66 +11,150 @@ from html.parser import HTMLParser
 from pathlib import Path
 from urllib.parse import urljoin, urlparse
 
-# ── Logging ────────────────────────────────────────────────────────────────────
+# ── Terminal UI: colours + progress (stdlib only) ───────────────────────────────
+#
+# Everything the user sees goes through `ui`. Colours turn themselves off when
+# stderr is not a terminal, when NO_COLOR is set, or with --no-color, so piped
+# output stays clean. Progress animations likewise only run on a real terminal.
+
+class _UI:
+    _CODES = {
+        "reset": "\033[0m", "bold": "\033[1m", "dim": "\033[2m",
+        "red": "\033[31m", "green": "\033[32m", "yellow": "\033[33m",
+        "blue": "\033[34m", "magenta": "\033[35m", "cyan": "\033[36m",
+    }
+
+    def __init__(self) -> None:
+        self.color = False
+
+    def configure(self, force: bool = None) -> None:
+        if force is not None:
+            self.color = force
+        else:
+            self.color = (
+                sys.stderr.isatty()
+                and os.environ.get("NO_COLOR") is None
+                and os.environ.get("TERM") != "dumb"
+            )
+
+    def paint(self, text: str, *styles: str) -> str:
+        if not self.color or not styles:
+            return text
+        pre = "".join(self._CODES.get(s, "") for s in styles)
+        return f"{pre}{text}{self._CODES['reset']}"
+
+
+ui = _UI()
+
+
+class _ColorFormatter(logging.Formatter):
+    _STYLES = {
+        "DEBUG": ("dim",), "INFO": ("cyan",), "WARNING": ("yellow",),
+        "ERROR": ("red", "bold"), "CRITICAL": ("red", "bold"),
+    }
+    _GLYPH = {"DEBUG": "·", "INFO": "•", "WARNING": "!", "ERROR": "✗", "CRITICAL": "✗"}
+
+    def format(self, record: logging.LogRecord) -> str:
+        glyph = ui.paint(self._GLYPH.get(record.levelname, "•"),
+                         *self._STYLES.get(record.levelname, ()))
+        return f"  {glyph} {record.getMessage()}"
+
 
 def setup_logging(verbose: bool) -> None:
-    level = logging.DEBUG if verbose else logging.INFO
-    logging.basicConfig(format="[%(levelname)s] %(message)s", level=level)
+    handler = logging.StreamHandler(sys.stderr)
+    handler.setFormatter(_ColorFormatter())
+    root = logging.getLogger()
+    root.handlers[:] = [handler]
+    root.setLevel(logging.DEBUG if verbose else logging.INFO)
 
-
-# ── Progress bar (stdlib only) ─────────────────────────────────────────────────
 
 class ProgressBar:
-    """Inline ASCII progress bar written to stderr so it doesn't pollute output."""
+    """Throttled progress bar on stderr. Silent when stderr is not a terminal."""
 
-    BAR_WIDTH = 40
+    BAR_WIDTH = 32
+    _MIN_INTERVAL = 0.08  # seconds between redraws
 
     def __init__(self, total: int, label: str = "") -> None:
         self.total = total
         self.label = label
         self.current = 0
-        self._draw()
+        self.active = ui.color  # a TTY with colour support implies interactive
+        self._last = 0.0
+        if self.active:
+            self._draw(force=True)
 
     def update(self, n: int = 1) -> None:
-        self.current = min(self.current + n, self.total)
-        self._draw()
+        self.current = min(self.current + n, self.total) if self.total else self.current + n
+        if self.active:
+            self._draw()
 
     def close(self) -> None:
+        if not self.active:
+            return
         self.current = self.total
-        self._draw()
+        self._draw(force=True)
         sys.stderr.write("\n")
         sys.stderr.flush()
 
-    def _draw(self) -> None:
-        if self.total == 0:
-            pct = 100
-            filled = self.BAR_WIDTH
-        else:
-            pct = int(self.current * 100 / self.total)
-            filled = int(self.BAR_WIDTH * self.current / self.total)
-        bar = "#" * filled + "-" * (self.BAR_WIDTH - filled)
-        sys.stderr.write(f"\r{self.label} [{bar}] {pct}%  ")
+    def _draw(self, force: bool = False) -> None:
+        now = time.monotonic()
+        if not force and now - self._last < self._MIN_INTERVAL:
+            return
+        self._last = now
+        pct = 100 if not self.total else int(self.current * 100 / self.total)
+        filled = self.BAR_WIDTH if not self.total else int(self.BAR_WIDTH * self.current / self.total)
+        bar = ui.paint("█" * filled, "green") + ui.paint("░" * (self.BAR_WIDTH - filled), "dim")
+        sys.stderr.write(f"\r  {self.label} {bar} {pct:3d}%  ")
         sys.stderr.flush()
 
 
 class SpinnerBar:
-    """Fallback spinner for unknown-size operations."""
+    """Throttled spinner for unknown-size work. Silent off a terminal."""
 
-    FRAMES = ["|", "/", "-", "\\"]
+    FRAMES = ["⠋", "⠙", "⠹", "⠸", "⠼", "⠴", "⠦", "⠧", "⠇", "⠏"]
+    _MIN_INTERVAL = 0.08
 
     def __init__(self, label: str = "") -> None:
         self.label = label
         self.tick = 0
+        self.active = ui.color
+        self._last = 0.0
 
     def update(self, n: int = 1) -> None:
-        self.tick += n
-        frame = self.FRAMES[self.tick % len(self.FRAMES)]
-        sys.stderr.write(f"\r{self.label} {frame}  ")
+        if not self.active:
+            return
+        now = time.monotonic()
+        if now - self._last < self._MIN_INTERVAL:
+            return
+        self._last = now
+        self.tick += 1
+        frame = ui.paint(self.FRAMES[self.tick % len(self.FRAMES)], "cyan")
+        sys.stderr.write(f"\r  {frame} {self.label}  ")
         sys.stderr.flush()
 
     def close(self) -> None:
-        sys.stderr.write(f"\r{self.label} done  \n")
+        if not self.active:
+            return
+        check = ui.paint("✓", "green")
+        sys.stderr.write(f"\r  {check} {self.label}  \n")
         sys.stderr.flush()
+
+
+def print_banner() -> None:
+    """A small, friendly header. Only on a terminal; never pollutes stdout."""
+    if not ui.color:
+        return
+    print(file=sys.stderr)
+    print("  " + ui.paint("Wikipedia Wordlist Generator", "bold", "cyan"), file=sys.stderr)
+    print("  " + ui.paint("live Wikipedia + web-crawl → wordlists & cracker rules",
+                          "dim"), file=sys.stderr)
+    print(file=sys.stderr)
+
+
+def tip(message: str, to_stderr: bool = False) -> None:
+    """Print a friendly next-step hint."""
+    out = sys.stderr if to_stderr else sys.stdout
+    print(ui.paint("  → ", "yellow") + message, file=out)
 
 
 # ── Regex constants ────────────────────────────────────────────────────────────
@@ -219,19 +303,27 @@ def download_titles(
 # ── Language selection ─────────────────────────────────────────────────────────
 
 def display_language_options(links: list) -> None:
+    """Show a short, friendly summary instead of dumping ~400 languages."""
     if not links:
-        print("No Wikipedia language dumps available.")
+        print("  No Wikipedia language editions available.")
         return
-    print("Available Wikipedia language dumps:")
-    for i, link in enumerate(links, 1):
-        print(f"  {i:>3}. {link.strip('/')}")
+    available = set(links)
+    present = [c for c in POPULAR_LANGUAGES if c in available]
+    print("  " + ui.paint(f"{len(links)} Wikipedia language editions available.", "bold"))
+    if present:
+        print("  Popular: " + ui.paint(", ".join(present), "cyan"))
+    print("  " + ui.paint("Type part of a name or code to search "
+                          "— e.g. 'norsk', 'no', 'deutsch'.", "dim"))
 
 
 def fuzzy_select_language(links: list) -> str:
     """Interactive fuzzy search + numeric fallback."""
     stripped = [l.strip("/") for l in links]
+    prompt = ui.paint("  search ▸ ", "yellow")
     while True:
-        query = input("\nSearch language (or enter number): ").strip()
+        query = input(f"\n{prompt}").strip()
+        if not query:
+            continue
 
         if query.isdigit():
             idx = int(query) - 1
@@ -243,21 +335,37 @@ def fuzzy_select_language(links: list) -> str:
         matches = [(i, lang) for i, lang in enumerate(stripped)
                    if query.lower() in lang.lower()]
         if not matches:
-            print(f"  No language matching '{query}'. Try again.")
+            print("  " + ui.paint(f"No language matching '{query}'. Try again.", "yellow"))
         elif len(matches) == 1:
             _, lang = matches[0]
-            print(f"  Selected: {lang}")
+            print("  " + ui.paint(f"✓ Selected: {lang}", "green"))
             return lang
         else:
             print(f"  Found {len(matches)} matches:")
-            for i, (orig_idx, lang) in enumerate(matches, 1):
-                print(f"    {i}. {lang}  (#{orig_idx + 1})")
-            sub = input("  Pick a number from the filtered list (or search again): ").strip()
+            for i, (orig_idx, lang) in enumerate(matches[:40], 1):
+                print(f"    {ui.paint(str(i), 'cyan')}. {lang}")
+            if len(matches) > 40:
+                print(ui.paint(f"    … and {len(matches) - 40} more — narrow your search.", "dim"))
+            sub = input("  Pick a number (or search again): ").strip()
             if sub.isdigit():
                 sub_idx = int(sub) - 1
                 if 0 <= sub_idx < len(matches):
                     return matches[sub_idx][1]
-            print("  Invalid selection, searching again.")
+            print(ui.paint("  Searching again.", "dim"))
+
+
+def prompt_yes_no(question: str, default: bool = False) -> bool:
+    """Friendly y/n prompt; returns `default` on empty input or non-interactive."""
+    if not sys.stdin.isatty():
+        return default
+    suffix = " [Y/n] " if default else " [y/N] "
+    try:
+        answer = input(ui.paint("  ? ", "yellow") + question + suffix).strip().lower()
+    except EOFError:
+        return default
+    if not answer:
+        return default
+    return answer[0] == "y"
 
 
 # ── Title cleaning (dump mode) ─────────────────────────────────────────────────
@@ -620,9 +728,10 @@ def print_stats(words: list, base_count: int = None, to_stderr: bool = False) ->
     first_chars = Counter(w[0] for w in words if w)
     top5 = first_chars.most_common(5)
 
-    print("\n" + "=" * 50, file=out)
-    print("  WORDLIST STATISTICS", file=out)
-    print("=" * 50, file=out)
+    rule = ui.paint("─" * 42, "dim")
+    print("\n  " + rule, file=out)
+    print("  " + ui.paint("wordlist statistics", "bold", "cyan"), file=out)
+    print("  " + rule, file=out)
     if base_count is not None:
         print(f"  Base words extracted : {base_count:,}", file=out)
         print(f"  Password candidates  : {len(words):,}", file=out)
@@ -632,7 +741,7 @@ def print_stats(words: list, base_count: int = None, to_stderr: bool = False) ->
     print(f"  Shortest word        : '{shortest}' ({len(shortest)} chars)", file=out)
     print(f"  Longest word         : '{longest}' ({len(longest)} chars)", file=out)
     print(f"  Top 5 starting chars : {', '.join(f'{c!r}({n})' for c, n in top5)}", file=out)
-    print("=" * 50, file=out)
+    print("  " + rule, file=out)
 
 
 # ── Popular language presets ───────────────────────────────────────────────────
@@ -723,23 +832,31 @@ def _save_and_report(
               file=(sys.stderr if stream else sys.stdout))
         print_stats(ordered, to_stderr=stream)
         if not stream:
-            print("\nProcess completed successfully.")
+            print("\n  " + ui.paint("✓ Done.", "green", "bold"))
         return
 
     if password_mode:
         # Expand highest-frequency base words first so the stream is useful even
-        # if truncated. (Rule-based output is planned for a later phase.)
+        # if truncated. Rule mode (--rules) is the lighter, preferred alternative.
         ordered_bases = order_words(counts, sort)
         final_words = generate_password_variants(ordered_bases)
         _emit(final_words, working_dir / f"{label}-passwords.txt", stream, "password candidates")
         print_stats(final_words, base_count=base_count, to_stderr=stream)
+        if not stream:
+            tip("`--rules hashcat` makes a smaller base list + rules that crack "
+                "the same space faster.")
     else:
         final_words = order_words(counts, sort)
-        _emit(final_words, working_dir / f"{label}-wordlist.txt", stream, "wordlist")
+        wl_path = working_dir / f"{label}-wordlist.txt"
+        _emit(final_words, wl_path, stream, "wordlist")
         print_stats(final_words, to_stderr=stream)
+        if not stream:
+            tip(f"Crack with:  hashcat -a 0 -m 0 <hashfile> {wl_path.name} "
+                f"-r <rules>")
+            tip("Make rules with:  --rules hashcat   (or --rules jtr)")
 
     if not stream:
-        print("\nProcess completed successfully.")
+        print("\n  " + ui.paint("✓ Done.", "green", "bold"))
 
 
 # ── CLI ────────────────────────────────────────────────────────────────────────
@@ -897,6 +1014,11 @@ examples:
              "(pipe straight into hashcat/john); logs and stats go to stderr",
     )
     shared_group.add_argument(
+        "--no-color",
+        action="store_true",
+        help="Disable coloured output (also honours the NO_COLOR env var)",
+    )
+    shared_group.add_argument(
         "--verbose", "-v",
         action="store_true",
         help="Enable debug logging",
@@ -936,7 +1058,9 @@ def _load_url_file(path: str) -> list:
 
 def main() -> None:
     args = parse_args()
+    ui.configure(force=False if args.no_color else None)
     setup_logging(args.verbose)
+    print_banner()
 
     working_dir = Path(args.output_dir) if args.output_dir else get_working_dir()
     working_dir.mkdir(parents=True, exist_ok=True)
@@ -997,6 +1121,12 @@ def main() -> None:
     else:
         display_language_options(links)
         languages = [fuzzy_select_language(links)]
+        # One friendly extra for newcomers: offer rule output instead of a plain list.
+        if not args.rules and not args.password_mode and prompt_yes_no(
+            "Also generate hashcat rules to mutate the list at crack time?",
+            default=False,
+        ):
+            args.rules = "hashcat"
 
     logging.info("Selected language(s): %s", ", ".join(languages))
 
