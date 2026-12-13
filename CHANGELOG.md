@@ -21,6 +21,11 @@ The format is loosely based on [Keep a Changelog](https://keepachangelog.com/).
   Wikitext (templates, tables, refs, `<math>`/code blocks, links, URLs and
   stray `key=value` attributes) is stripped; covered by `tests/test_wikitext.py`.
   `--source titles` (the compact titles dump) remains the default.
+- **Large-dump safety guard.** Asking for the entire dump (`--max-articles 0`)
+  of a wiki larger than ~500 MB now checks the real compressed size first and
+  prompts for confirmation in an interactive terminal (warns and proceeds when
+  run non-interactively, so scripts never hang). A positive cap is always
+  bounded and never prompts. Covered by `tests/test_guard.py`.
 - **Statistical ordering (`--sort markov` / `--sort hybrid`).** A frequency-
   weighted character n-gram model orders candidates by how typical their letter
   sequences are (OMEN-style); `hybrid` blends that with raw frequency. `freq`

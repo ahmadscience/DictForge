@@ -225,6 +225,12 @@ python3 dictforge.py --language en --source pages --max-articles 10000
 > already give a far richer list than titles — doubling the cap rarely doubles
 > the useful words. Save `--max-articles 0` for small wikis (≲ a few hundred MB).
 
+**Built-in safety net:** if you ask for the whole dump (`--max-articles 0`) of a
+wiki whose compressed dump is over ~500 MB, DictForge checks the real dump size
+first and **asks you to confirm** in an interactive terminal (and prints a loud
+warning when run non-interactively, so scripts still work). A positive
+`--max-articles` cap never triggers the prompt — the download is already bounded.
+
 ---
 
 ### All major languages at once (`--popular`)

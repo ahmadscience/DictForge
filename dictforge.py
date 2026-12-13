@@ -563,6 +563,68 @@ def stream_pages_articles(
     return counts
 
 
+# Compressed-size threshold above which taking the WHOLE pages dump is flagged.
+# Below it (e.g. Simple English ~350 MB) a full download is reasonable.
+_PAGES_WARN_BYTES = 500 * 1024 * 1024  # 500 MB
+
+
+def _human_bytes(n: int) -> str:
+    """Human-readable byte size, e.g. 26008885529 -> '24.2 GB'."""
+    size = float(n)
+    for unit in ("B", "KB", "MB", "GB", "TB"):
+        if size < 1024 or unit == "TB":
+            return f"{size:.0f} {unit}" if unit in ("B", "KB") else f"{size:.1f} {unit}"
+        size /= 1024
+
+
+def pages_dump_size(language: str) -> int:
+    """Compressed size of a language's pages-articles dump in bytes (0 if unknown).
+
+    A cheap HEAD request, so the guard reflects the real current dump rather than
+    a hard-coded list that drifts as wikis grow.
+    """
+    filename = f"{language}wiki-latest-pages-articles.xml.bz2"
+    url = urljoin(DUMPS_BASE, f"{language}wiki/latest/{filename}")
+    try:
+        req = urllib.request.Request(
+            url, method="HEAD", headers={"User-Agent": _WIKIMEDIA_UA})
+        with urllib.request.urlopen(req, timeout=30) as resp:
+            return int(resp.headers.get("Content-Length") or 0)
+    except (OSError, ValueError):
+        return 0
+
+
+def confirm_large_pages_dump(language: str, max_articles: int) -> bool:
+    """Guard against pulling an enormous whole dump by accident.
+
+    Returns True to proceed, False to skip this language. Only the whole-dump
+    case (``--max-articles 0``) can be "stupidly large" — a positive cap stops
+    the stream early, so the download is already bounded. Interactive runs are
+    asked; non-interactive runs (scripts, pipes) are warned but proceed, so
+    automation never hangs on a prompt.
+    """
+    if max_articles and max_articles > 0:
+        return True  # a cap bounds the download; nothing to warn about
+    size = pages_dump_size(language)
+    if not size or size < _PAGES_WARN_BYTES:
+        return True  # unknown or sensibly small — let it run
+    human = _human_bytes(size)
+    logging.warning(
+        "The entire '%s' article dump is ~%s (compressed) and --max-articles 0 "
+        "downloads and decompresses ALL of it.", language, human)
+    suggestion = (f"Sample it instead with --max-articles 10000 "
+                  f"(stops early, downloads only a fraction).")
+    if not sys.stdin.isatty():
+        tip(suggestion, to_stderr=True)
+        return True  # non-interactive: warn loudly, then honor the explicit flag
+    if prompt_yes_no(f"Download the entire ~{human} '{language}' dump anyway?",
+                     default=False):
+        return True
+    tip(suggestion, to_stderr=True)
+    logging.info("Skipping %s (declined full-dump download).", language)
+    return False
+
+
 # ── Web-crawling mode ──────────────────────────────────────────────────────────
 
 _DEFAULT_UA = (
@@ -1347,6 +1409,8 @@ def main() -> None:
             dict_path = working_dir / f"{lang_upper}-wordlist.txt"
 
             if args.source == "pages":
+                if not confirm_large_pages_dump(lang, args.max_articles):
+                    continue
                 words = stream_pages_articles(
                     lang,
                     max_articles=args.max_articles,
