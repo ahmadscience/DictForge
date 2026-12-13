@@ -5,6 +5,12 @@ The format is loosely based on [Keep a Changelog](https://keepachangelog.com/).
 
 ## [Unreleased]
 
+### Renamed
+- The project is now **DictForge** (formerly *Wikipedia Wordlist Generator*).
+  The entry script is `dictforge.py`, the default output directory is
+  `dictforge/`, and the JtR rule section is `[List.Rules:DictForge]`. The old
+  GitHub URL redirects automatically.
+
 ### Added
 - **Beautiful, TTY-aware CLI.** Colored output, a small banner, a smooth
   progress bar and spinner, and a friendly success summary with next-step

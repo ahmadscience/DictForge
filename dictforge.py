@@ -145,7 +145,8 @@ def print_banner() -> None:
     if not ui.color:
         return
     print(file=sys.stderr)
-    print("  " + ui.paint("Wikipedia Wordlist Generator", "bold", "cyan"), file=sys.stderr)
+    print("  " + ui.paint("DictForge", "bold", "cyan")
+          + ui.paint("  · multilingual wordlist & rule generator", "dim"), file=sys.stderr)
     print("  " + ui.paint("live Wikipedia + web-crawl → wordlists & cracker rules",
                           "dim"), file=sys.stderr)
     print(file=sys.stderr)
@@ -192,8 +193,8 @@ _TITLES_HEADER = "page_title"
 # library/bot agent (HTTP 403). A descriptive agent is required.
 # https://foundation.wikimedia.org/wiki/Policy:Wikimedia_Foundation_User-Agent_Policy
 _WIKIMEDIA_UA = (
-    "WikipediaWordlistGenerator/1.0 "
-    "(+https://github.com/ahmadscience/Wikipedia_Wordlist_Dictionary_Creator)"
+    "DictForge/1.0 "
+    "(+https://github.com/ahmadscience/DictForge)"
 )
 
 # Wikis listed in the backup index that are not single-language Wikipedia
@@ -649,7 +650,7 @@ def generate_password_variants(words) -> list:
 #   l  lowercase      u  uppercase      c  capitalise (first upper, rest lower)
 #   $X append literal character X
 
-_JTR_SECTION = "Wikigen"
+_JTR_SECTION = "DictForge"
 
 
 def _append_ops(s: str) -> str:
@@ -759,7 +760,7 @@ def get_working_dir() -> Path:
         base = Path(os.getenv("LOCALAPPDATA", Path.home()))
     else:
         base = Path(os.getenv("XDG_DATA_HOME", Path.home() / ".local" / "share"))
-    return base / "wikipedia-dictionary-creator"
+    return base / "dictforge"
 
 
 # ── Output helpers ─────────────────────────────────────────────────────────────

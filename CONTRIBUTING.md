@@ -11,11 +11,11 @@ done another way.
 ## Quick start for contributors
 
 ```sh
-git clone https://github.com/ahmadscience/Wikipedia_Wordlist_Dictionary_Creator.git
-cd Wikipedia_Wordlist_Dictionary_Creator
+git clone https://github.com/ahmadscience/DictForge.git
+cd DictForge
 
 # run it
-python3 Wikipedia-Wordlist-Generator.py --help
+python3 dictforge.py --help
 
 # run the tests (no pytest required, but it works under pytest too)
 python3 tests/test_rules.py
@@ -38,7 +38,7 @@ python3 tests/test_rules.py
    crack quality, show a before/after from `benchmark/` (see its README).
 5. **Run the checks** before pushing:
    ```sh
-   python3 -m py_compile Wikipedia-Wordlist-Generator.py
+   python3 -m py_compile dictforge.py
    python3 tests/test_rules.py
    ```
 6. **Update the README / CHANGELOG** if you added a flag or changed output.

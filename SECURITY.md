@@ -25,7 +25,7 @@ If you find a security issue in this tool itself (for example, a crawl input
 that could be abused to read unintended files, or a crash on hostile input),
 please report it privately first:
 
-- open a [GitHub security advisory](https://github.com/ahmadscience/Wikipedia_Wordlist_Dictionary_Creator/security/advisories/new),
+- open a [GitHub security advisory](https://github.com/ahmadscience/DictForge/security/advisories/new),
   or
 - contact a maintainer directly rather than opening a public issue.
 

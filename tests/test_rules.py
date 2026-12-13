@@ -14,7 +14,7 @@ import importlib.util
 from pathlib import Path
 
 # The generator filename contains hyphens, so load it by path.
-_MODULE_PATH = Path(__file__).resolve().parent.parent / "Wikipedia-Wordlist-Generator.py"
+_MODULE_PATH = Path(__file__).resolve().parent.parent / "dictforge.py"
 _spec = importlib.util.spec_from_file_location("wwg", _MODULE_PATH)
 wwg = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(wwg)

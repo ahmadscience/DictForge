@@ -1,4 +1,8 @@
-# Wikipedia Wordlist Generator
+# DictForge
+
+> 🔨 **DictForge** — forge wordlists & cracker rules from the world's knowledge.
+> _Formerly **Wikipedia Wordlist Generator**; renamed as the tool grew beyond
+> Wikipedia. Old repo links redirect automatically._
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 [![Python 3.6+](https://img.shields.io/badge/python-3.6%2B-blue.svg)](https://www.python.org/)
@@ -23,17 +27,17 @@ Credits to ChrisAD for the original PowerShell version:
 No installation, no packages — just Python 3.6+.
 
 ```sh
-git clone https://github.com/ahmadscience/Wikipedia_Wordlist_Dictionary_Creator.git
-cd Wikipedia_Wordlist_Dictionary_Creator
+git clone https://github.com/ahmadscience/DictForge.git
+cd DictForge
 
 # 1) Guided mode — just run it and follow the prompts
-python3 Wikipedia-Wordlist-Generator.py
+python3 dictforge.py
 
 # 2) A Norwegian wordlist, most-common words first
-python3 Wikipedia-Wordlist-Generator.py --language no --no-numbers
+python3 dictforge.py --language no --no-numbers
 
 # 3) A base list + hashcat rules, ready to crack
-python3 Wikipedia-Wordlist-Generator.py --language no --rules hashcat
+python3 dictforge.py --language no --rules hashcat
 ```
 
 That's it. The tool prints where it saved your files and the exact command to
@@ -83,8 +87,8 @@ use them. See the [changelog](CHANGELOG.md) for what's new.
 ## Installation
 
 ```sh
-git clone https://github.com/ahmadscience/Wikipedia_Wordlist_Dictionary_Creator.git
-cd Wikipedia_Wordlist_Dictionary_Creator
+git clone https://github.com/ahmadscience/DictForge.git
+cd DictForge
 ```
 
 No packages to install — it uses only the Python 3.6+ standard library.
@@ -96,7 +100,7 @@ No packages to install — it uses only the Python 3.6+ standard library.
 ### Interactive mode (fuzzy language search)
 
 ```sh
-python3 Wikipedia-Wordlist-Generator.py
+python3 dictforge.py
 ```
 
 After the language list appears, type a search term (e.g. `norsk` or `no`) or a number to select.
@@ -112,16 +116,16 @@ https://dumps.wikimedia.org/nowiki/latest/nowiki-latest-all-titles-in-ns0.gz
 
 ```sh
 # Basic Norwegian wordlist
-python3 Wikipedia-Wordlist-Generator.py --language no
+python3 dictforge.py --language no
 
 # Norwegian with length filtering and no pure numbers
-python3 Wikipedia-Wordlist-Generator.py --language no --min-length 5 --no-numbers
+python3 dictforge.py --language no --min-length 5 --no-numbers
 
 # Norwegian password candidates
-python3 Wikipedia-Wordlist-Generator.py --language no --password-mode --min-length 5 --max-length 12
+python3 dictforge.py --language no --password-mode --min-length 5 --max-length 12
 ```
 
-Output files saved to `~/.local/share/wikipedia-dictionary-creator/`:
+Output files saved to `~/.local/share/dictforge/`:
 - `NO-unfiltered.txt` — raw title paths from the dump
 - `NO-wordlist.txt` — cleaned word list
 - `NO-passwords.txt` — password candidates (with `--password-mode`)
@@ -137,10 +141,10 @@ https://dumps.wikimedia.org/svwiki/latest/svwiki-latest-all-titles-in-ns0.gz
 
 ```sh
 # Basic Swedish wordlist
-python3 Wikipedia-Wordlist-Generator.py --language sv
+python3 dictforge.py --language sv
 
 # Swedish + English merged
-python3 Wikipedia-Wordlist-Generator.py --language sv,en --min-length 4 --no-numbers
+python3 dictforge.py --language sv,en --min-length 4 --no-numbers
 ```
 
 Output: `SV-wordlist.txt`, `EN-wordlist.txt`, and `MERGED-wordlist.txt`.
@@ -151,7 +155,7 @@ Output: `SV-wordlist.txt`, `EN-wordlist.txt`, and `MERGED-wordlist.txt`.
 
 ```sh
 # Merge Norwegian + Swedish + English into one deduplicated list
-python3 Wikipedia-Wordlist-Generator.py --language no,sv,en --min-length 4 --no-numbers
+python3 dictforge.py --language no,sv,en --min-length 4 --no-numbers
 ```
 
 When more than one language is specified, a `MERGED-wordlist.txt` (or `MERGED-passwords.txt` in password-mode) is created in addition to per-language files.
@@ -163,10 +167,10 @@ When more than one language is specified, a `MERGED-wordlist.txt` (or `MERGED-pa
 Downloads and merges 18 major Wikipedia languages: `en de fr es it pt nl pl ru sv no da fi ja zh ar tr ko`
 
 ```sh
-python3 Wikipedia-Wordlist-Generator.py --popular --min-length 5 --no-numbers
+python3 dictforge.py --popular --min-length 5 --no-numbers
 
 # With password variants
-python3 Wikipedia-Wordlist-Generator.py --popular --password-mode --min-length 5 --max-length 12
+python3 dictforge.py --popular --password-mode --min-length 5 --max-length 12
 ```
 
 > **Note:** `--popular --password-mode` can generate hundreds of millions of lines. Use `--max-length 12` to keep the output manageable.
@@ -179,16 +183,16 @@ Crawl any website and extract a wordlist — inspired by [cewler](https://github
 
 ```sh
 # Crawl a single site (depth 2, same domain only)
-python3 Wikipedia-Wordlist-Generator.py --url https://example.com --depth 2 --scope exact
+python3 dictforge.py --url https://example.com --depth 2 --scope exact
 
 # Crawl and generate password candidates
-python3 Wikipedia-Wordlist-Generator.py --url https://example.com --depth 3 --password-mode --min-length 5
+python3 dictforge.py --url https://example.com --depth 3 --password-mode --min-length 5
 
 # Crawl including child subdomains
-python3 Wikipedia-Wordlist-Generator.py --url https://example.com --scope children --depth 2
+python3 dictforge.py --url https://example.com --scope children --depth 2
 
 # Crawl multiple URLs from a file (one URL per line, # for comments)
-python3 Wikipedia-Wordlist-Generator.py --url-file targets.txt --depth 2 --scope exact
+python3 dictforge.py --url-file targets.txt --depth 2 --scope exact
 ```
 
 **targets.txt example:**
@@ -217,7 +221,7 @@ Output saved as `{domain}-wordlist.txt` (single URL) or `crawl-merged-wordlist.t
 ### Force re-download / custom output dir
 
 ```sh
-python3 Wikipedia-Wordlist-Generator.py --language no --force --output-dir /tmp/wordlists
+python3 dictforge.py --language no --force --output-dir /tmp/wordlists
 ```
 
 ---
@@ -225,7 +229,7 @@ python3 Wikipedia-Wordlist-Generator.py --language no --force --output-dir /tmp/
 ## All options
 
 ```
-usage: Wikipedia-Wordlist-Generator.py [-h] [--url URL | --url-file FILE]
+usage: dictforge.py [-h] [--url URL | --url-file FILE]
                                        [--depth N] [--rate N]
                                        [--scope {exact,children,all}]
                                        [--user-agent STR]
@@ -269,14 +273,14 @@ Emit a base wordlist plus a rule file, then let the cracker mutate on the fly:
 
 ```sh
 # hashcat rules
-python3 Wikipedia-Wordlist-Generator.py --language no --no-numbers --rules hashcat
+python3 dictforge.py --language no --no-numbers --rules hashcat
 # -> writes NO-wordlist.txt + NO-hashcat.rule and prints:
 #    hashcat -a 0 -m 0 <hashfile> NO-wordlist.txt -r NO-hashcat.rule
 
 # John the Ripper rules
-python3 Wikipedia-Wordlist-Generator.py --language no --no-numbers --rules jtr
-# -> writes NO-wordlist.txt + NO-jtr.conf (a [List.Rules:Wikigen] section)
-#    john --wordlist=NO-wordlist.txt --rules=Wikigen <hashfile>
+python3 dictforge.py --language no --no-numbers --rules jtr
+# -> writes NO-wordlist.txt + NO-jtr.conf (a [List.Rules:DictForge] section)
+#    john --wordlist=NO-wordlist.txt --rules=DictForge <hashfile>
 ```
 
 The generated rules reproduce every `--password-mode` candidate and then some,
@@ -286,7 +290,7 @@ but the base list stays small and the expansion happens in the cracker.
 
 ```sh
 # frequency-ranked Norwegian list, piped into hashcat with a community ruleset
-python3 Wikipedia-Wordlist-Generator.py --language no --no-numbers --stdout \
+python3 dictforge.py --language no --no-numbers --stdout \
     | hashcat -a 0 -m 0 hashes.txt -r /usr/share/hashcat/rules/best64.rule
 ```
 
@@ -296,9 +300,9 @@ python3 Wikipedia-Wordlist-Generator.py --language no --no-numbers --stdout \
 
 | Platform | Path |
 |----------|------|
-| Linux    | `~/.local/share/wikipedia-dictionary-creator/` |
-| macOS    | `~/.local/share/wikipedia-dictionary-creator/` |
-| Windows  | `%LOCALAPPDATA%\wikipedia-dictionary-creator\` |
+| Linux    | `~/.local/share/dictforge/` |
+| macOS    | `~/.local/share/dictforge/` |
+| Windows  | `%LOCALAPPDATA%\dictforge\` |
 
 ---
 
@@ -343,7 +347,7 @@ dependency-free** (standard library only).
 
 ```sh
 # run the tests before you push
-python3 -m py_compile Wikipedia-Wordlist-Generator.py
+python3 -m py_compile dictforge.py
 python3 tests/test_rules.py
 ```
 
@@ -365,6 +369,6 @@ what it produces. See [`SECURITY.md`](SECURITY.md).
 
 ## License
 
-[MIT](LICENSE) © 2026 ahmadscience and the Wikipedia Wordlist Generator
+[MIT](LICENSE) © 2026 ahmadscience and the DictForge
 contributors. Based on the original PowerShell version by
 [ChrisAD](https://github.com/ChrisAD/wiki-dictionary-creator).
