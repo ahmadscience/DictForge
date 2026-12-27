@@ -14,11 +14,11 @@ Key facts:
   systems, CTFs, or engagements with written permission).
 - Sources: Wikipedia titles, full Wikipedia article text (`--source pages`), or a
   crawled website (`--url`).
-- Ordering: frequency (default), Markov, hybrid, alphabetical, or by length — guess
+- Ordering: frequency (default), Markov, hybrid, alphabetical, or by length. Guess
   order is what drives crack rate.
 - Output: plain wordlists, or a base list plus hashcat/John rules for crack-time
   mutation (`--rules hashcat|jtr`).
-- Dependencies: none — Python 3.6+ standard library only.
+- Dependencies: none, Python 3.6+ standard library only.
 - License: MIT.
 
 ## Documentation

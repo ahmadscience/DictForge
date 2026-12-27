@@ -118,5 +118,5 @@ if __name__ == "__main__":
     test_huge_whole_dump_interactive_no_skips()
     test_unknown_size_proceeds()
     test_human_bytes_formatting()
-    print("OK — large-dump guard asks only interactive whole-dump runs, "
+    print("OK: large-dump guard asks only interactive whole-dump runs, "
           "never blocks caps or automation.")

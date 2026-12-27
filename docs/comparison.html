@@ -3,14 +3,15 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>DictForge vs CeWL vs CUPP vs Crunch — Wordlist Tool Comparison</title>
+<title>DictForge vs CeWL vs CUPP vs Crunch: Wordlist Tool Comparison</title>
 <meta name="description" content="How DictForge compares to CeWL, CUPP and Crunch for building password wordlists: data source, word ordering, hashcat/John rule output, languages and dependencies. An honest, side-by-side comparison.">
 <link rel="canonical" href="https://ahmadscience.github.io/DictForge/comparison.html">
 <meta name="robots" content="index, follow">
+<meta name="theme-color" content="#0d1117">
 
 <meta property="og:type" content="article">
 <meta property="og:site_name" content="DictForge">
-<meta property="og:title" content="DictForge vs CeWL vs CUPP vs Crunch — Wordlist Tool Comparison">
+<meta property="og:title" content="DictForge vs CeWL vs CUPP vs Crunch: Wordlist Tool Comparison">
 <meta property="og:description" content="Honest side-by-side comparison of DictForge, CeWL, CUPP and Crunch for building password wordlists.">
 <meta property="og:url" content="https://ahmadscience.github.io/DictForge/comparison.html">
 <meta property="og:image" content="https://ahmadscience.github.io/DictForge/og-image.png">
@@ -19,6 +20,31 @@
 
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="style.css">
+
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "TechArticle",
+  "headline": "DictForge vs CeWL vs CUPP vs Crunch: wordlist tool comparison",
+  "description": "A side-by-side comparison of DictForge, CeWL, CUPP and Crunch for building password wordlists, covering data source, word ordering, hashcat and John rule output, language coverage and dependencies.",
+  "about": "Password wordlist generators for authorized security testing",
+  "keywords": "DictForge, CeWL, CUPP, Crunch, wordlist generator comparison, hashcat, john the ripper, password cracking",
+  "url": "https://ahmadscience.github.io/DictForge/comparison.html",
+  "mainEntityOfPage": "https://ahmadscience.github.io/DictForge/comparison.html",
+  "author": { "@type": "Organization", "name": "DictForge" },
+  "publisher": { "@type": "Organization", "name": "DictForge" }
+}
+</script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "BreadcrumbList",
+  "itemListElement": [
+    { "@type": "ListItem", "position": 1, "name": "DictForge", "item": "https://ahmadscience.github.io/DictForge/" },
+    { "@type": "ListItem", "position": 2, "name": "Comparison", "item": "https://ahmadscience.github.io/DictForge/comparison.html" }
+  ]
+}
+</script>
 </head>
 <body>
 
@@ -39,7 +65,7 @@
   <section style="border:none;padding-top:48px">
     <h1>DictForge vs CeWL vs CUPP vs Crunch</h1>
     <p class="muted">
-      These tools solve different parts of the same problem — building a wordlist for
+      These tools solve different parts of the same problem, building a wordlist for
       authorized password testing. They are complementary more than competing. Here is
       an honest look at where each fits, and where DictForge is different.
     </p>
@@ -79,12 +105,12 @@
 
     <h3>Use Crunch when…</h3>
     <p>you need every combination of a known character set and length (e.g. a known PIN
-       or key format). That is exhaustive brute force by pattern — a different job from a
+       or key format). That is exhaustive brute force by pattern, a different job from a
        corpus-based wordlist.</p>
 
     <h3>Use DictForge when…</h3>
     <p>you want a <strong>language-aware, corpus-driven</strong> wordlist that is already
-       ordered for crack rate and ready to feed hashcat or John — in any of hundreds of
+       ordered for crack rate and ready to feed hashcat or John, in any of hundreds of
        languages, with zero dependencies. It is a strong fit for non-English targets and
        for anyone who wants rule output instead of a giant pre-expanded file.</p>
   </section>
@@ -107,7 +133,7 @@
 
 <footer class="site">
   <div class="wrap">
-    <span>DictForge — MIT licensed, free and open source.</span>
+    <span>DictForge. MIT licensed, free and open source.</span>
     <span><a href="https://github.com/ahmadscience/DictForge">github.com/ahmadscience/DictForge</a></span>
   </div>
 </footer>

@@ -2,7 +2,7 @@
 
 ## Our pledge
 
-We want this project to be a friendly, welcoming place for everyone — whether
+We want this project to be a friendly, welcoming place for everyone, whether
 you're filing your first issue or you're a seasoned security engineer.
 
 ## Our standards
@@ -15,7 +15,7 @@ information; or use the project to coordinate unauthorised or illegal activity.
 
 ## Scope
 
-This applies to all project spaces — issues, pull requests, discussions — and
+This applies to all project spaces (issues, pull requests, discussions) and
 to public spaces when representing the project.
 
 ## Enforcement

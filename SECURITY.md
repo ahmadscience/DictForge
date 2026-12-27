@@ -16,7 +16,7 @@ of service and `robots.txt`, and keep the request rate considerate
 (`--rate`). You are responsible for how you use what this produces.
 
 The project never ships real credentials or breached password data, and the
-benchmark harness never downloads any — point it only at data you are
+benchmark harness never downloads any. Point it only at data you are
 authorised to use.
 
 ## Reporting a vulnerability

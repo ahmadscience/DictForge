@@ -1,6 +1,6 @@
 # DictForge
 
-> 🔨 **DictForge** — forge wordlists & cracker rules from the world's knowledge.
+> 🔨 **DictForge**: forge wordlists & cracker rules from the world's knowledge.
 > _Formerly **Wikipedia Wordlist Generator**; renamed as the tool grew beyond
 > Wikipedia. Old repo links redirect automatically._
 
@@ -11,8 +11,8 @@
 [![Docs & guide](https://img.shields.io/badge/docs-dictforge.site-f0883e.svg)](https://ahmadscience.github.io/DictForge/)
 
 **DictForge is a free, open-source wordlist generator for hashcat and John the
-Ripper.** Build high-quality, **frequency-ranked password wordlists** — and
-ready-to-use **cracker rules** — from live Wikipedia in any language, or by
+Ripper.** Build high-quality, **frequency-ranked password wordlists**, and
+ready-to-use **cracker rules**, from live Wikipedia in any language, or by
 crawling a website. One file, **zero dependencies**, friendly enough for your
 first day and sharp enough for a real engagement.
 
@@ -22,7 +22,7 @@ first day and sharp enough for a real engagement.
 [FAQ](https://ahmadscience.github.io/DictForge/faq.html)
 
 > For **authorised** security testing, password auditing, research and
-> education only — see [Responsible use](#responsible-use).
+> education only. See [Responsible use](#responsible-use).
 
 Credits to ChrisAD for the original PowerShell version:
 <https://github.com/ChrisAD/wiki-dictionary-creator>
@@ -31,13 +31,13 @@ Credits to ChrisAD for the original PowerShell version:
 
 ## Quick start
 
-No installation, no packages — just Python 3.6+.
+No installation, no packages, just Python 3.6+.
 
 ```sh
 git clone https://github.com/ahmadscience/DictForge.git
 cd DictForge
 
-# 1) Guided mode — just run it and follow the prompts
+# 1) Guided mode: just run it and follow the prompts
 python3 dictforge.py
 
 # 2) A Norwegian wordlist, most-common words first
@@ -54,36 +54,36 @@ use them. See the [changelog](CHANGELOG.md) for what's new.
 
 ## Features
 
-- **Live Wikipedia data source** — pulls the current, regularly-regenerated
+- **Live Wikipedia data source**: pulls the current, regularly-regenerated
   `all-titles-in-ns0` dump for any language edition. (The old `static_html_dumps`
   source this tool used was frozen in 2008 and is no longer published.)
-- **Two depths of source (`--source`)** — `titles` (default) uses the compact
+- **Two depths of source (`--source`)**: `titles` (default) uses the compact
   titles dump; `pages` streams the full `pages-articles` dump and extracts words
   from real article *prose*, yielding several times more vocabulary (e.g. ~4×
   more unique words on a small wiki). The bz2 stream is decompressed on the fly
   and stopped early at `--max-articles`, so you never download the whole 20 GB+
   dump of a large language just to sample it.
-- **Beautiful, friendly CLI** — colored output, a clean progress bar, a guided
+- **Beautiful, friendly CLI**: colored output, a clean progress bar, a guided
   interactive mode, and plain output when piped (`--no-color` / `NO_COLOR` honored).
-- **Smart output ordering (`--sort`)** — `freq` (default) puts the most common
+- **Smart output ordering (`--sort`)**: `freq` (default) puts the most common
   words first, which is what actually drives crack rate. `markov` orders by a
   learned character model (most typical letter sequences first, OMEN-style),
   `hybrid` blends the two, and `alpha` / `len` are also available.
-- **Rule output for hashcat / John (`--rules`)** — instead of pre-expanding
+- **Rule output for hashcat / John (`--rules`)**: instead of pre-expanding
   passwords to disk, emit a small base wordlist *plus* a rule file that mutates
   it at crack time (the professional approach). Prints the exact command to run.
-- **Pipe straight into hashcat/John (`--stdout`)** — stream the final list to
+- **Pipe straight into hashcat/John (`--stdout`)**: stream the final list to
   stdout; logs and stats go to stderr so the pipe stays clean.
-- **Fuzzy interactive language search** — type part of a language name to filter the list.
+- **Fuzzy interactive language search**: type part of a language name to filter the list.
 - Downloads and processes article titles into cleaned wordlists.
 - **Progress bars** during download and processing (no external deps).
-- **Password-mode** — expands each word into realistic human password candidates:
+- **Password-mode**: expands each word into realistic human password candidates:
   - Case variants: `word`, `Word`, `WORD`
   - Number suffixes: `word1`, `word123`, `word1234`
   - Year suffixes: `Word2020` … `Word2026`
   - Symbol suffixes: `Word!`, `word123!`
-- **Multi-language merge** — download several languages and combine into one deduplicated list.
-- **`--popular`** — one flag to grab all 18 major language dumps at once.
+- **Multi-language merge**: download several languages and combine into one deduplicated list.
+- **`--popular`**: one flag to grab all 18 major language dumps at once.
 - Word length filtering (`--min-length`, `--max-length`).
 - Strip purely numeric words (`--no-numbers`).
 - Removes Wikipedia filename hash artifacts (`_d69e`, `_b835f1`, …).
@@ -91,10 +91,10 @@ use them. See the [changelog](CHANGELOG.md) for what's new.
 - **Verbose / debug logging** via `--verbose`.
 - Force re-download with `--force`.
 - Cross-platform output directory (Linux/macOS/Windows).
-- **Web-crawling mode** (`--url` / `--url-file`) — crawl any website like [cewler](https://github.com/roys/cewler), no external deps.
+- **Web-crawling mode** (`--url` / `--url-file`): crawl any website like [cewler](https://github.com/roys/cewler), no external deps.
 - Emoji and Unicode symbol stripping from all output (always on).
-- Graceful Ctrl+C — saves partial results instead of losing everything.
-- Zero external dependencies — Python 3.6+ standard library only.
+- Graceful Ctrl+C: saves partial results instead of losing everything.
+- Zero external dependencies: Python 3.6+ standard library only.
 
 ---
 
@@ -105,7 +105,7 @@ git clone https://github.com/ahmadscience/DictForge.git
 cd DictForge
 ```
 
-No packages to install — it uses only the Python 3.6+ standard library.
+No packages to install. It uses only the Python 3.6+ standard library.
 
 ---
 
@@ -140,9 +140,9 @@ python3 dictforge.py --language no --password-mode --min-length 5 --max-length 1
 ```
 
 Output files saved to `~/.local/share/dictforge/`:
-- `NO-unfiltered.txt` — raw title paths from the dump
-- `NO-wordlist.txt` — cleaned word list
-- `NO-passwords.txt` — password candidates (with `--password-mode`)
+- `NO-unfiltered.txt`: raw title paths from the dump
+- `NO-wordlist.txt`: cleaned word list
+- `NO-passwords.txt`: password candidates (with `--password-mode`)
 
 ---
 
@@ -179,8 +179,8 @@ When more than one language is specified, a `MERGED-wordlist.txt` (or `MERGED-pa
 ### Richer wordlists from article text (`--source pages`)
 
 By default DictForge reads the compact *titles* dump. To mine the actual prose of
-articles — proper nouns, inflected forms, domain jargon that never appears as a
-page title — switch to `--source pages`:
+articles (proper nouns, inflected forms, domain jargon that never appears as a
+page title), switch to `--source pages`:
 
 ```sh
 # Sample the first 2,000 Corsican articles' body text
@@ -193,14 +193,14 @@ python3 dictforge.py --language co --source pages --max-articles 0
 The `pages-articles` dump is streamed and decompressed on the fly and parsing
 stops as soon as `--max-articles` is reached, so you can sample a huge language
 without downloading all of it. On a small wiki this typically yields **~4× more
-unique words** than titles alone. Wikitext markup — templates, tables, refs,
-`<math>`/code blocks, links and URLs — is stripped so only real words remain.
+unique words** than titles alone. Wikitext markup (templates, tables, refs,
+`<math>`/code blocks, links and URLs) is stripped so only real words remain.
 
 #### ⚠️ Prefer a small wiki (or a modest `--max-articles`)
 
 **The `pages-articles` dump for a big language is enormous.** With a modest
 `--max-articles` you download only as far as the cap, but `--max-articles 0`
-pulls the *entire* dump — potentially tens of gigabytes. Current compressed
+pulls the *entire* dump, potentially tens of gigabytes. Current compressed
 dump sizes:
 
 | Language (code)      | `pages-articles` size | Recommendation |
@@ -209,10 +209,10 @@ dump sizes:
 | Simple English (`simple`) | ~350 MB          | ✅ Great balance of size vs. vocabulary |
 | Norwegian (`no`)     | ~800 MB               | 🟡 Use a cap unless you need full coverage |
 | Swedish (`sv`)       | ~1.5 GB               | 🟡 Keep `--max-articles` modest |
-| German (`de`)        | ~7.5 GB               | 🔴 Cap it — don't use `0` |
+| German (`de`)        | ~7.5 GB               | 🔴 Cap it, don't use `0` |
 | English (`en`)       | ~25 GB                | 🔴 **Always** cap it; whole dump is huge |
 
-**Recommended recipes — start small:**
+**Recommended recipes, start small:**
 
 ```sh
 # Best starting point: a small/compact wiki, taken in full
@@ -222,21 +222,21 @@ python3 dictforge.py --language co --source pages --max-articles 0
 # Simple English is small, and the cap keeps it quick
 python3 dictforge.py --language simple --source pages --max-articles 5000
 
-# Sampling a big language safely — the stream stops at the cap,
+# Sampling a big language safely: the stream stops at the cap,
 # so you never pull all 25 GB of the English dump
 python3 dictforge.py --language en --source pages --max-articles 10000
 ```
 
 > **Rule of thumb:** reach for the smallest wiki that still covers your target
 > language, and keep `--max-articles` in the thousands. A few thousand articles
-> already give a far richer list than titles — doubling the cap rarely doubles
+> already give a far richer list than titles, and doubling the cap rarely doubles
 > the useful words. Save `--max-articles 0` for small wikis (≲ a few hundred MB).
 
 **Built-in safety net:** if you ask for the whole dump (`--max-articles 0`) of a
 wiki whose compressed dump is over ~500 MB, DictForge checks the real dump size
 first and **asks you to confirm** in an interactive terminal (and prints a loud
 warning when run non-interactively, so scripts still work). A positive
-`--max-articles` cap never triggers the prompt — the download is already bounded.
+`--max-articles` cap never triggers the prompt; the download is already bounded.
 
 ---
 
@@ -257,7 +257,7 @@ python3 dictforge.py --popular --password-mode --min-length 5 --max-length 12
 
 ### Web-crawling mode (`--url` / `--url-file`)
 
-Crawl any website and extract a wordlist — inspired by [cewler](https://github.com/roys/cewler). No extra dependencies needed.
+Crawl any website and extract a wordlist, inspired by [cewler](https://github.com/roys/cewler). No extra dependencies needed.
 
 ```sh
 # Crawl a single site (depth 2, same domain only)
@@ -287,8 +287,8 @@ Output saved as `{domain}-wordlist.txt` (single URL) or `crawl-merged-wordlist.t
 
 | Flag | Default | Description |
 |------|---------|-------------|
-| `--url URL` | — | Single start URL |
-| `--url-file FILE` | — | File with one URL per line |
+| `--url URL` | none | Single start URL |
+| `--url-file FILE` | none | File with one URL per line |
 | `--depth N` | 2 | Max link-follow hops |
 | `--rate N` | 5.0 | Requests per second |
 | `--scope` | `exact` | `exact` same domain / `children` include subdomains / `all` parent+sister domains |
@@ -319,7 +319,7 @@ usage: dictforge.py [-h] [--url URL | --url-file FILE]
                                        [--password-mode]
                                        [--sort {freq,markov,hybrid,alpha,len}]
                                        [--rules {hashcat,jtr}] [--stdout]
-                                       [--verbose]
+                                       [--no-color] [--verbose]
 
 web crawl mode:
   --url URL             Crawl this URL and extract a wordlist
@@ -349,6 +349,7 @@ shared options:
   --sort                freq (default) | markov | hybrid | alpha | len
   --rules {hashcat,jtr} Emit base wordlist + rule file to mutate at crack time
   --stdout              Stream final list to stdout (logs/stats to stderr)
+  --no-color            Disable coloured output (also honours NO_COLOR)
   --verbose, -v         Enable debug logging
 ```
 
@@ -365,6 +366,7 @@ python3 dictforge.py --language no --no-numbers --rules hashcat
 # John the Ripper rules
 python3 dictforge.py --language no --no-numbers --rules jtr
 # -> writes NO-wordlist.txt + NO-jtr.conf (a [List.Rules:DictForge] section)
+#    add NO-jtr.conf to john.conf (or pass --config=NO-jtr.conf), then:
 #    john --wordlist=NO-wordlist.txt --rules=DictForge <hashfile>
 ```
 
@@ -419,7 +421,7 @@ London!
 london123!
 ```
 
-> **Prefer `--rules`** — it reproduces all of the above at crack time without
+> **Prefer `--rules`**: it reproduces all of the above at crack time without
 > writing a giant file to disk. `--password-mode` stays as an offline fallback.
 
 ---
@@ -433,11 +435,11 @@ competing. A fuller write-up is on the
 | Capability | DictForge | CeWL | CUPP | Crunch |
 |---|---|---|---|---|
 | Primary approach | Wikipedia + web corpora | Crawls a website | OSINT personal profile | Brute-force charset patterns |
-| Multilingual source (300+ languages) | ✅ | — | — | n/a |
-| Website crawling | ✅ (`--url`) | ✅ | — | — |
-| Frequency / Markov ordering | ✅ | — | — | — |
-| hashcat / John rule output | ✅ | — | — | — |
-| Password mutations | ✅ | — | ✅ | — |
+| Multilingual source (300+ languages) | ✅ | No | No | n/a |
+| Website crawling | ✅ (`--url`) | ✅ | No | No |
+| Frequency / Markov ordering | ✅ | No | No | No |
+| hashcat / John rule output | ✅ | No | No | No |
+| Password mutations | ✅ | No | ✅ | No |
 | Dependencies | **None (stdlib)** | Ruby | Python | C |
 | License | MIT | GPL | GPL | GPL |
 
@@ -445,7 +447,7 @@ competing. A fuller write-up is on the
 - **CUPP** profiles a specific person from personal details (OSINT).
 - **Crunch** generates every combination of a character set (exhaustive brute force).
 - **DictForge** is the language-aware, corpus-driven option that comes
-  pre-ordered for crack rate and ready for hashcat/John — a strong fit for
+  pre-ordered for crack rate and ready for hashcat/John, a strong fit for
   non-English targets.
 
 ---
@@ -459,7 +461,7 @@ language (or a crawled website), orders them by frequency or a Markov model, and
 emits hashcat / John the Ripper rules. Formerly *Wikipedia Wordlist Generator*.
 
 **Does it need any dependencies?**
-No — Python 3.6+ standard library only. Nothing to `pip install`.
+No. Python 3.6+ standard library only. Nothing to `pip install`.
 
 **Which languages are supported?**
 Any Wikipedia language edition (300+) via its code, e.g. `--language ja`. The
@@ -480,7 +482,7 @@ test (your own machines, CTFs, sanctioned engagements). See
 
 ## Contributing
 
-Contributions of every size are welcome — new languages, cleaning rules,
+Contributions of every size are welcome: new languages, cleaning rules,
 cracker integrations, docs, bug fixes. The one firm rule: **stay simple and
 dependency-free** (standard library only).
 

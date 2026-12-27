@@ -3,10 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>How to Create a Custom Wordlist for hashcat &amp; John — DictForge Guide</title>
+<title>How to Create a Custom Wordlist for hashcat &amp; John: DictForge Guide</title>
 <meta name="description" content="A step-by-step guide to creating a custom password wordlist for hashcat or John the Ripper with DictForge: install, choose a language, mine article text, order by frequency, and emit crack-time rules.">
 <link rel="canonical" href="https://ahmadscience.github.io/DictForge/guide.html">
 <meta name="robots" content="index, follow">
+<meta name="theme-color" content="#0d1117">
 
 <meta property="og:type" content="article">
 <meta property="og:site_name" content="DictForge">
@@ -37,6 +38,16 @@
   ]
 }
 </script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "BreadcrumbList",
+  "itemListElement": [
+    { "@type": "ListItem", "position": 1, "name": "DictForge", "item": "https://ahmadscience.github.io/DictForge/" },
+    { "@type": "ListItem", "position": 2, "name": "Guide", "item": "https://ahmadscience.github.io/DictForge/guide.html" }
+  ]
+}
+</script>
 </head>
 <body>
 
@@ -59,7 +70,7 @@
     <p class="muted">
       A custom wordlist built from material your target actually uses cracks far more
       passwords, far faster, than a generic leaked-password dump. This guide walks
-      through building one with DictForge in about five minutes — for systems you are
+      through building one with DictForge in about five minutes, for systems you are
       <strong>authorized to test</strong>.
     </p>
   </section>
@@ -78,7 +89,7 @@ python3 dictforge.py --help</code></pre>
     <h3>Wikipedia titles (fast, default)</h3>
     <pre><code>python3 dictforge.py --language no</code></pre>
     <h3>Full Wikipedia article text (richer vocabulary)</h3>
-    <p>Mines real prose — proper nouns, inflected forms and jargon that never appear as
+    <p>Mines real prose: proper nouns, inflected forms and jargon that never appear as
        page titles. Stream a sample with a cap so you never download a huge dump:</p>
     <pre><code>python3 dictforge.py --language simple --source pages --max-articles 5000</code></pre>
     <h3>A target's own website (like CeWL)</h3>
@@ -89,7 +100,7 @@ python3 dictforge.py --help</code></pre>
     <h2>3. Order for crack rate</h2>
     <p>
       The single biggest lever on how fast you crack is <em>guess order</em>. DictForge
-      ranks by word frequency by default — the most common words first. For a model that
+      ranks by word frequency by default, the most common words first. For a model that
       favours typical letter sequences, add a Markov ordering:
     </p>
     <pre><code>python3 dictforge.py --language no --sort markov</code></pre>
@@ -101,7 +112,7 @@ python3 dictforge.py --help</code></pre>
     <p>
       Instead of pre-expanding every <code>Word → Word123!</code> variant to disk,
       emit a compact base list plus a rule file. The cracker applies the mutations on
-      the fly — the professional approach, and far smaller on disk.
+      the fly. This is the professional approach, and far smaller on disk.
     </p>
     <pre><code># hashcat
 python3 dictforge.py --language no --no-numbers --rules hashcat
@@ -116,7 +127,7 @@ python3 dictforge.py --language no --no-numbers --rules jtr</code></pre>
     <pre><code># hashcat, mode 0 = MD5; pick the -m for your hash type
 hashcat -a 0 -m 0 hashes.txt NO-wordlist.txt -r NO-hashcat.rule
 
-# John the Ripper
+# John the Ripper (add NO-jtr.conf to john.conf or pass --config first)
 john --wordlist=NO-wordlist.txt --rules=DictForge hashes.txt</code></pre>
     <div class="callout">
       <strong>Reminder:</strong> only run this against credentials you own or have
@@ -138,7 +149,7 @@ john --wordlist=NO-wordlist.txt --rules=DictForge hashes.txt</code></pre>
 
 <footer class="site">
   <div class="wrap">
-    <span>DictForge — MIT licensed, free and open source.</span>
+    <span>DictForge. MIT licensed, free and open source.</span>
     <span><a href="https://github.com/ahmadscience/DictForge">github.com/ahmadscience/DictForge</a></span>
   </div>
 </footer>

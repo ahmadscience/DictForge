@@ -1,11 +1,11 @@
 # Contributing
 
-Thanks for helping make this the best open-source wordlist tool out there —
-contributions of every size are genuinely welcome. 🙌
+Thanks for helping make this the best open-source wordlist tool out there.
+Contributions of every size are genuinely welcome. 🙌
 
 This project has one firm design rule: **stay simple and dependency-free.** It
 runs on the Python 3.6+ standard library and nothing else. Please keep it that
-way — a new feature that needs a third-party package is almost always better
+way. A new feature that needs a third-party package is almost always better
 done another way.
 
 ## Quick start for contributors
@@ -24,7 +24,7 @@ python3 tests/test_rules.py
 ## Ways to contribute
 
 - **Found a bug?** Open an issue with the command you ran and what happened.
-- **Have an idea?** Open a feature request — especially new languages, cleaning
+- **Have an idea?** Open a feature request, especially new languages, cleaning
   rules, or cracker integrations.
 - **Writing code?** See the guidelines below, then open a pull request.
 
@@ -47,8 +47,8 @@ python3 tests/test_rules.py
 
 We prefer changes that make the output *measurably better* (higher crack rate
 per guess, cleaner words, more useful rules) over changes that just add more
-switches. If you can back a change with a `benchmark/` result, say so in the PR
-— that's the strongest possible argument.
+switches. If you can back a change with a `benchmark/` result, say so in the PR.
+That's the strongest possible argument.
 
 ## Responsible use
 

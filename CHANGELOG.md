@@ -5,6 +5,23 @@ The format is loosely based on [Keep a Changelog](https://keepachangelog.com/).
 
 ## [Unreleased]
 
+### Changed
+- **Documentation readability and SEO pass.** Reworded all prose and docs so the
+  copy no longer leans on the em dash, which reads more naturally and avoids a
+  common machine-writing signal that can work against search ranking. No wording
+  in the sample output data files was altered.
+- **Richer structured data.** Added a `TechArticle` and `BreadcrumbList` to the
+  comparison page, `BreadcrumbList` to the guide and FAQ, `lastmod` dates to
+  `sitemap.xml`, and `theme-color` to every page. Pointed the GitHub repository
+  homepage at the docs site.
+
+### Fixed
+- README option synopsis and list now include `--no-color`, matching the CLI.
+- README John the Ripper example notes that `NO-jtr.conf` must be registered
+  with `john.conf` (or passed via `--config`) before `--rules=DictForge` works.
+
+## [1.0.0] - 2026-12-13
+
 ### Renamed
 - The project is now **DictForge** (formerly *Wikipedia Wordlist Generator*).
   The entry script is `dictforge.py`, the default output directory is
@@ -13,13 +30,13 @@ The format is loosely based on [Keep a Changelog](https://keepachangelog.com/).
 
 ### Added
 - **Project website & docs (`docs/`).** A zero-dependency GitHub Pages site
-  (landing page, how-to guide, tool comparison, FAQ) with full SEO metadata —
+  (landing page, how-to guide, tool comparison, FAQ) with full SEO metadata:
   Open Graph/Twitter cards, canonical URLs, `sitemap.xml`, `robots.txt`, and
   JSON-LD structured data (`SoftwareApplication`, `HowTo`, `FAQPage`). Plus a
   root `llms.txt` and `CITATION.cff`. Enable under Settings → Pages → `/docs`.
 - **Full article-text extraction (`--source pages`).** Streams the
   `{lang}wiki-latest-pages-articles.xml.bz2` dump, decompresses it on the fly,
-  and extracts words from real article prose — several times more unique
+  and extracts words from real article prose, several times more unique
   vocabulary than titles alone (~4× on a small wiki). `--max-articles N`
   (default 25000; `0` = entire dump) stops parsing early so large languages
   stay quick and you never download the whole multi-gigabyte dump to sample it.
@@ -58,7 +75,7 @@ The format is loosely based on [Keep a Changelog](https://keepachangelog.com/).
   no longer served) with the regularly-updated
   `{lang}wiki-latest-all-titles-in-ns0.gz` dumps. Still zero-dependency
   (gzip handled in-stream).
-- **Frequency ranking by default** (`--sort freq|alpha|len`) — crack rate is
+- **Frequency ranking by default** (`--sort freq|alpha|len`); crack rate is
   dominated by guess order.
 - Titles are split into component words (`Oka_Tokat` → `Oka`, `Tokat`).
 - Requests now send a descriptive Wikimedia User-Agent (the old default agent

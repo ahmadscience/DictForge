@@ -7,7 +7,7 @@
 
 
 ## Checklist
-- [ ] Standard library only — no new dependencies
+- [ ] Standard library only, no new dependencies
 - [ ] `python3 -m py_compile dictforge.py` passes
 - [ ] `python3 tests/test_rules.py` passes
 - [ ] README / CHANGELOG updated if a flag or output changed

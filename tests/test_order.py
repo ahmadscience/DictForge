@@ -2,7 +2,7 @@
 """Correctness checks for the ordering strategies, especially Markov.
 
 We can't assert that Markov *beats* frequency on real passwords here (that needs
-an authorised target corpus — see benchmark/). What we can check is that the
+an authorised target corpus; see benchmark/). What we can check is that the
 model behaves correctly: it learns letter statistics, scores typical sequences
 higher than atypical ones, is deterministic, and that every ordering returns the
 same multiset of words (ordering must never add or drop candidates).
@@ -58,4 +58,4 @@ if __name__ == "__main__":
     test_markov_prefers_typical_sequences()
     test_markov_is_deterministic()
     test_markov_handles_edge_inputs()
-    print("OK — Markov/hybrid ordering is correct, deterministic, and lossless.")
+    print("OK: Markov/hybrid ordering is correct, deterministic, and lossless.")

@@ -1,4 +1,4 @@
-# Benchmark harness — does a change actually make the wordlist better?
+# Benchmark harness: does a change actually make the wordlist better?
 
 This directory holds the **independent acceptance gate** for the project. The
 guiding rule: a new feature or generator change is only an improvement if it
@@ -8,7 +8,7 @@ because it adds an option, and not because it "looks" more realistic.
 ## Why this exists
 
 A wordlist's value is **how many real passwords it recovers, and how early**.
-Crack rate is dominated by *guess order*, not list size — a list that finds the
+Crack rate is dominated by *guess order*, not list size. A list that finds the
 answer at guess #500 beats one that finds it at guess #5,000,000. So we measure
 exactly that, against a held-out target, and compare to a standard baseline.
 
@@ -22,8 +22,8 @@ exactly that, against a held-out target, and compare to a standard baseline.
    - **cracked @ budget** (how many recovered within 1k / 10k / 100k / 1M / …
      guesses), and
    - **median guesses-to-crack** among recovered passwords.
-3. **Compare to a baseline** you already trust — `rockyou.txt`, a SecLists file,
-   or raw CeWL output — with `--baseline`. Same target, same budgets.
+3. **Compare to a baseline** you already trust: `rockyou.txt`, a SecLists file,
+   or raw CeWL output, with `--baseline`. Same target, same budgets.
 
 ```bash
 # plaintext-vs-plaintext proxy (no hashes, no GPU needed)
@@ -36,7 +36,7 @@ python3 benchmark/crack_eval.py \
 ### Comparing output orderings (freq vs markov vs hybrid)
 
 `--candidates` accepts several lists, so you can settle which `--sort` order wins
-*on your own target data* — which is exactly how you should decide whether to
+*on your own target data*, which is exactly how you should decide whether to
 switch away from the `freq` default:
 
 ```bash
@@ -50,12 +50,12 @@ python3 benchmark/crack_eval.py \
 ```
 
 The tool ships `freq` as the default on purpose: it's a strong, predictable
-baseline. `markov`/`hybrid` can do better on some corpora and worse on others —
+baseline. `markov`/`hybrid` can do better on some corpora and worse on others,
 so prove it here before relying on it.
 
 ## Hashed targets (the real thing)
 
-For real hashes, use hashcat — straight dictionary mode mirrors this harness's
+For real hashes, use hashcat: straight dictionary mode mirrors this harness's
 ranking, and rules let you mutate on the fly (the direction this project is
 heading, instead of pre-expanding):
 

@@ -3,7 +3,7 @@
 
 It isn't a full wikitext parser (a wordlist doesn't need one); these tests pin
 the behaviour that matters: markup, templates, refs, links and URLs are removed,
-while the human-readable words — including link captions and escaped entities —
+while the human-readable words, including link captions and escaped entities,
 survive.
 
 Run directly (`python3 tests/test_wikitext.py`) or under pytest.
@@ -38,7 +38,7 @@ def words_from(wikitext, min_length=3):
 
 def test_real_words_survive():
     w = words_from(SAMPLE)
-    # Note: File/Image captions are dropped wholesale (that's intended — it keeps
+    # Note: File/Image captions are dropped wholesale (that's intended, it keeps
     # "File"/"thumb"/"jpg" junk out), so caption-only words aren't expected here.
     for expected in ("Lovelace", "mathematician", "writer", "analytical",
                      "engine", "Charles", "Babbage", "archive"):
@@ -94,4 +94,4 @@ if __name__ == "__main__":
     test_url_stripped_but_caption_kept()
     test_bare_table_attributes_dropped()
     test_math_and_code_content_removed()
-    print("OK — wikitext cleaner keeps words and drops markup/templates/refs/URLs.")
+    print("OK: wikitext cleaner keeps words and drops markup/templates/refs/URLs.")

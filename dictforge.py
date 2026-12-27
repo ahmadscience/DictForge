@@ -316,7 +316,7 @@ def display_language_options(links: list) -> None:
     if present:
         print("  Popular: " + ui.paint(", ".join(present), "cyan"))
     print("  " + ui.paint("Type part of a name or code to search "
-                          "— e.g. 'norsk', 'no', 'deutsch'.", "dim"))
+                          "(e.g. 'norsk', 'no', 'deutsch').", "dim"))
 
 
 def fuzzy_select_language(links: list) -> str:
@@ -348,7 +348,7 @@ def fuzzy_select_language(links: list) -> str:
             for i, (orig_idx, lang) in enumerate(matches[:40], 1):
                 print(f"    {ui.paint(str(i), 'cyan')}. {lang}")
             if len(matches) > 40:
-                print(ui.paint(f"    … and {len(matches) - 40} more — narrow your search.", "dim"))
+                print(ui.paint(f"    … and {len(matches) - 40} more. Narrow your search.", "dim"))
             sub = input("  Pick a number (or search again): ").strip()
             if sub.isdigit():
                 sub_idx = int(sub) - 1
@@ -431,12 +431,12 @@ def clean_titles(
 # ── Full-article-text mode (pages-articles dump) ────────────────────────────────
 #
 # Titles are only ~1% of the vocabulary. The `pages-articles` dump holds the full
-# article wikitext, which is a far richer source — but it is huge (English is tens
+# article wikitext, which is a far richer source, but it is huge (English is tens
 # of GB). We therefore STREAM the bz2 and stop at an article cap, so we never
 # download more than needed. The default cap keeps even big languages quick; pass
 # --max-articles 0 for the whole dump.
 
-# Wikitext cleanup: strip the markup that isn't vocabulary. Not a full parser —
+# Wikitext cleanup: strip the markup that isn't vocabulary. Not a full parser,
 # good enough to recover words, which is all a wordlist needs.
 _WT_COMMENT = re.compile(r"<!--.*?-->", re.S)
 _WT_REF = re.compile(r"<ref[^>]*?/?>.*?</ref>|<ref[^>]*?/>", re.S | re.I)
@@ -598,7 +598,7 @@ def confirm_large_pages_dump(language: str, max_articles: int) -> bool:
     """Guard against pulling an enormous whole dump by accident.
 
     Returns True to proceed, False to skip this language. Only the whole-dump
-    case (``--max-articles 0``) can be "stupidly large" — a positive cap stops
+    case (``--max-articles 0``) can be "stupidly large"; a positive cap stops
     the stream early, so the download is already bounded. Interactive runs are
     asked; non-interactive runs (scripts, pipes) are warned but proceed, so
     automation never hangs on a prompt.
@@ -607,7 +607,7 @@ def confirm_large_pages_dump(language: str, max_articles: int) -> bool:
         return True  # a cap bounds the download; nothing to warn about
     size = pages_dump_size(language)
     if not size or size < _PAGES_WARN_BYTES:
-        return True  # unknown or sensibly small — let it run
+        return True  # unknown or sensibly small, let it run
     human = _human_bytes(size)
     logging.warning(
         "The entire '%s' article dump is ~%s (compressed) and --max-articles 0 "
@@ -842,7 +842,7 @@ def generate_password_variants(words) -> list:
 # The professional approach is to keep a small base wordlist and let the cracker
 # apply mutations on the fly. These builders emit a rule file equivalent to (and
 # a superset of) `--password-mode`, so `base_wordlist + rules` reproduces the same
-# candidates — generated in GPU/CPU memory instead of written out.
+# candidates, generated in GPU/CPU memory instead of written out.
 #
 # Rule primitives used (identical in hashcat and John):
 #   :  do nothing (keep the word as-is)
@@ -904,11 +904,11 @@ def rule_usage_hint(engine: str, wordlist: Path, rule_path: Path) -> str:
     """A ready-to-run command line showing how to use the base list + rules."""
     if engine == "jtr":
         return (
-            f"# John the Ripper — add {rule_path.name} to john.conf (or --config), then:\n"
+            f"# John the Ripper: add {rule_path.name} to john.conf (or --config), then:\n"
             f"john --wordlist={wordlist.name} --rules={_JTR_SECTION} <hashfile>"
         )
     return (
-        f"# hashcat — straight dictionary + rules (set -m to your hash type):\n"
+        f"# hashcat: straight dictionary + rules (set -m to your hash type):\n"
         f"hashcat -a 0 -m 0 <hashfile> {wordlist.name} -r {rule_path.name}"
     )
 
@@ -1066,7 +1066,7 @@ def _save_and_report(
     base_count = len(counts)
 
     # Rule mode: emit the frequency-ranked base list plus a rule file, instead of
-    # pre-expanding. This is the preferred path — the cracker mutates on the fly.
+    # pre-expanding. This is the preferred path; the cracker mutates on the fly.
     if rules_engine:
         if password_mode:
             logging.warning(
@@ -1310,7 +1310,7 @@ def resolve_languages(raw: list, links: list) -> list:
         if code_lower in stripped_links:
             selected.append(code_lower)
         else:
-            logging.warning("Language '%s' not found in available dumps — skipping.", code)
+            logging.warning("Language '%s' not found in available dumps, skipping.", code)
     return selected
 
 
@@ -1361,7 +1361,7 @@ def main() -> None:
                 ))
         except KeyboardInterrupt:
             logging.warning(
-                "Interrupted — saving partial results (%d words collected)...",
+                "Interrupted, saving partial results (%d words collected)...",
                 len(merged_words),
             )
 
@@ -1441,7 +1441,7 @@ def main() -> None:
 
     except KeyboardInterrupt:
         logging.warning(
-            "Interrupted — saving partial results (%d words collected)...",
+            "Interrupted, saving partial results (%d words collected)...",
             len(merged_words),
         )
 
