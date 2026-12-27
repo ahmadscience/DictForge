@@ -397,11 +397,15 @@ python3 dictforge.py --language no --no-numbers --stdout \
 
 | File | Description |
 |------|-------------|
-| `{LANG}-unfiltered.txt` | Raw title paths downloaded from Wikipedia |
-| `{LANG}-wordlist.txt` | Cleaned, deduplicated, sorted word list |
+| `{LANG}-unfiltered.txt` | Raw article titles downloaded from Wikipedia (one per line) |
+| `{LANG}-wordlist.txt` | Cleaned, deduplicated, frequency-ranked word list |
 | `MERGED-wordlist.txt` | Union of all selected languages (multi-language runs) |
 | `{LANG}-passwords.txt` | Password candidates (`--password-mode`) |
 | `MERGED-passwords.txt` | Merged password candidates (multi-language + `--password-mode`) |
+
+Want to see real output before running it? The [`examples/`](examples/) directory
+holds small, genuine samples (a frequency-ranked Corsican wordlist and its hashcat
+rule file) with the exact commands used to generate them.
 
 ---
 
