@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""crack_eval.py — measure how good an *ordered* wordlist is, independently.
+"""crack_eval.py: measure how good an *ordered* wordlist is, independently.
 
 A wordlist is only as good as the passwords it actually recovers, and *how
 early* it recovers them (crack rate is dominated by guess order). This harness

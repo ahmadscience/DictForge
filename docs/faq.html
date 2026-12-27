@@ -3,14 +3,15 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>DictForge FAQ — Wordlist Generator Questions Answered</title>
+<title>DictForge FAQ: Wordlist Generator Questions Answered</title>
 <meta name="description" content="Frequently asked questions about DictForge: what it is, how it differs from CeWL and CUPP, which languages it supports, whether it needs dependencies, and how to use its output with hashcat and John the Ripper.">
 <link rel="canonical" href="https://ahmadscience.github.io/DictForge/faq.html">
 <meta name="robots" content="index, follow">
+<meta name="theme-color" content="#0d1117">
 
 <meta property="og:type" content="article">
 <meta property="og:site_name" content="DictForge">
-<meta property="og:title" content="DictForge FAQ — Wordlist Generator Questions Answered">
+<meta property="og:title" content="DictForge FAQ: Wordlist Generator Questions Answered">
 <meta property="og:description" content="Common questions about DictForge, the free multilingual wordlist generator for hashcat and John the Ripper.">
 <meta property="og:url" content="https://ahmadscience.github.io/DictForge/faq.html">
 <meta property="og:image" content="https://ahmadscience.github.io/DictForge/og-image.png">
@@ -53,7 +54,7 @@
     {
       "@type": "Question",
       "name": "Which languages does DictForge support?",
-      "acceptedAnswer": { "@type": "Answer", "text": "Any Wikipedia language edition — over 300 of them — by passing its language code, for example --language no for Norwegian or --language ja for Japanese. A --popular flag fetches 18 major languages at once." }
+      "acceptedAnswer": { "@type": "Answer", "text": "Any Wikipedia language edition, over 300 of them, by passing its language code, for example --language no for Norwegian or --language ja for Japanese. A --popular flag fetches 18 major languages at once." }
     },
     {
       "@type": "Question",
@@ -63,7 +64,7 @@
     {
       "@type": "Question",
       "name": "Why does word ordering matter in a wordlist?",
-      "acceptedAnswer": { "@type": "Answer", "text": "Password crackers try candidates in order, so the sooner a likely password appears, the faster it is cracked. DictForge ranks by frequency by default — the most common words first — which cracks real passwords far earlier than an alphabetical list." }
+      "acceptedAnswer": { "@type": "Answer", "text": "Password crackers try candidates in order, so the sooner a likely password appears, the faster it is cracked. DictForge ranks by frequency by default, the most common words first, which cracks real passwords far earlier than an alphabetical list." }
     },
     {
       "@type": "Question",
@@ -73,8 +74,18 @@
     {
       "@type": "Question",
       "name": "What operating systems does DictForge run on?",
-      "acceptedAnswer": { "@type": "Answer", "text": "Linux, macOS and Windows — anywhere Python 3.6 or newer runs." }
+      "acceptedAnswer": { "@type": "Answer", "text": "Linux, macOS and Windows: anywhere Python 3.6 or newer runs." }
     }
+  ]
+}
+</script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "BreadcrumbList",
+  "itemListElement": [
+    { "@type": "ListItem", "position": 1, "name": "DictForge", "item": "https://ahmadscience.github.io/DictForge/" },
+    { "@type": "ListItem", "position": 2, "name": "FAQ", "item": "https://ahmadscience.github.io/DictForge/faq.html" }
   ]
 }
 </script>
@@ -107,11 +118,11 @@
     </details>
     <details>
       <summary>Is DictForge free and open source?</summary>
-      <div class="body">Yes — MIT licensed, free to use, modify and distribute. The entire source is a single Python file on <a href="https://github.com/ahmadscience/DictForge">GitHub</a>.</div>
+      <div class="body">Yes. MIT licensed, free to use, modify and distribute. The entire source is a single Python file on <a href="https://github.com/ahmadscience/DictForge">GitHub</a>.</div>
     </details>
     <details>
       <summary>Does DictForge require any dependencies?</summary>
-      <div class="body">No. It runs on the Python 3.6+ standard library alone — nothing to <code>pip install</code>, no third-party code to audit.</div>
+      <div class="body">No. It runs on the Python 3.6+ standard library alone. Nothing to <code>pip install</code>, and no third-party code to audit.</div>
     </details>
     <details>
       <summary>How is DictForge different from CeWL?</summary>
@@ -119,11 +130,11 @@
     </details>
     <details>
       <summary>How is DictForge different from CUPP?</summary>
-      <div class="body">CUPP profiles a specific person from personal details gathered via OSINT. DictForge instead builds a language corpus from Wikipedia or a website and ranks it for crack rate — a different stage of the same workflow.</div>
+      <div class="body">CUPP profiles a specific person from personal details gathered via OSINT. DictForge instead builds a language corpus from Wikipedia or a website and ranks it for crack rate, a different stage of the same workflow.</div>
     </details>
     <details>
       <summary>Which languages does DictForge support?</summary>
-      <div class="body">Any Wikipedia language edition — over 300 — via its language code, e.g. <code>--language no</code> (Norwegian) or <code>--language ja</code> (Japanese). The <code>--popular</code> flag fetches 18 major languages at once.</div>
+      <div class="body">Any Wikipedia language edition, over 300, via its language code, e.g. <code>--language no</code> (Norwegian) or <code>--language ja</code> (Japanese). The <code>--popular</code> flag fetches 18 major languages at once.</div>
     </details>
     <details>
       <summary>Can DictForge output hashcat and John the Ripper rules?</summary>
@@ -131,7 +142,7 @@
     </details>
     <details>
       <summary>Why does word ordering matter in a wordlist?</summary>
-      <div class="body">Crackers try candidates in order, so the sooner a likely password appears, the faster it falls. DictForge ranks by frequency by default — most common words first — cracking real passwords far earlier than an alphabetical list.</div>
+      <div class="body">Crackers try candidates in order, so the sooner a likely password appears, the faster it falls. DictForge ranks by frequency by default, most common words first, cracking real passwords far earlier than an alphabetical list.</div>
     </details>
     <details>
       <summary>Is it legal to use DictForge?</summary>
@@ -139,7 +150,7 @@
     </details>
     <details>
       <summary>What operating systems does DictForge run on?</summary>
-      <div class="body">Linux, macOS and Windows — anywhere Python 3.6 or newer runs.</div>
+      <div class="body">Linux, macOS and Windows: anywhere Python 3.6 or newer runs.</div>
     </details>
   </section>
 
@@ -152,7 +163,7 @@
 
 <footer class="site">
   <div class="wrap">
-    <span>DictForge — MIT licensed, free and open source.</span>
+    <span>DictForge. MIT licensed, free and open source.</span>
     <span><a href="https://github.com/ahmadscience/DictForge">github.com/ahmadscience/DictForge</a></span>
   </div>
 </footer>

@@ -80,5 +80,5 @@ if __name__ == "__main__":
     test_rules_are_unique_and_nonempty()
     test_jtr_file_has_section()
     r = wwg.build_rules()
-    print(f"OK — {len(r)} rules reproduce --password-mode for "
+    print(f"OK: {len(r)} rules reproduce --password-mode for "
           f"{len(SAMPLE_WORDS)} sample words (hashcat + JtR).")
